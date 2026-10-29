@@ -417,4 +417,7 @@ Insgesamt:</value>
   <data name="MsgErrorOpenOriginal" xml:space="preserve">
     <value>Die ursprüngliche Datei konnte nicht geöffnet werden</value>
   </data>
+  <data name="MsgDone" xml:space="preserve">
+    <value>Fertig!</value>
+  </data>
 </root>

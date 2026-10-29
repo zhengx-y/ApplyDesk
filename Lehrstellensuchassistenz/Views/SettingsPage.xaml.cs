@@ -135,7 +135,7 @@ namespace Lehrstellensuchassistenz.Views
             if (parentWindow != null)
             {
                 new ShortcutService(parentWindow).CreateDesktopShortcut();
-                MessageBox.Show(Langs.MsgSaved);
+                MessageBox.Show(Langs.MsgDone);
             }
         }
 
@@ -155,6 +155,22 @@ namespace Lehrstellensuchassistenz.Views
                 TxtLinkName.Clear();
                 TxtLinkUrl.Clear();
             }
+        }
+
+        private void TxtLinkName_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            PlaceholderLinkName.Visibility =
+                string.IsNullOrEmpty(TxtLinkName.Text)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+        }
+
+        private void TxtLinkUrl_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            PlaceholderLinkUrl.Visibility =
+                string.IsNullOrEmpty(TxtLinkUrl.Text)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
         }
 
         private void ManageLinks_Click(object sender, RoutedEventArgs e)
