@@ -5,10 +5,12 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:lang="clr-namespace:ApplyDesk.Resources.Languages"
         mc:Ignorable="d"
-        Title="{x:Static lang:Langs.TitleManageLinks}" Height="400" Width="350" 
+        Title="{x:Static lang:Langs.TitleManageLinks}" Height="400" Width="420" MinWidth="350" MinHeight="280" 
         WindowStartupLocation="CenterOwner"
-        Background="#F5F5F5">
-    <Grid Margin="20">
+        Background="{DynamicResource BackgroundBrush}"
+        Foreground="{DynamicResource TextBrush}">
+    <Border Margin="12" Padding="14" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="12">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -16,12 +18,26 @@
         </Grid.RowDefinitions>
 
         <TextBlock Text="{x:Static lang:Langs.LblSelectLinksToDelete}" 
-                   FontSize="16" FontWeight="SemiBold" Margin="0,0,0,15"/>
+                   FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
 
-        <ListBox x:Name="LinksListBox" Grid.Row="1" Margin="0,0,0,15" Padding="5">
+        <ListBox x:Name="LinksListBox" Grid.Row="1" Margin="0,0,0,10" Padding="5" VirtualizingPanel.IsVirtualizing="False" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="6" Padding="4" Margin="0,2">
+                                    <ContentPresenter/>
+                                </Border>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <CheckBox Content="{Binding Name}" 
+                    <CheckBox ToolTip="{Binding Name}" Content="{Binding Name}" 
                               Tag="{Binding}" 
                               FontSize="14" Margin="5"/>
                 </DataTemplate>
@@ -29,10 +45,11 @@
         </ListBox>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="{x:Static lang:Langs.BtnCancel}" Width="90" Height="30" Margin="0,0,10,0" Click="Cancel_Click"/>
+            <Button Content="{x:Static lang:Langs.BtnCancel}" Width="90" Height="30" Margin="0,0,10,0" Click="Cancel_Click" IsCancel="True"/>
             <Button Content="{x:Static lang:Langs.BtnDelete}" Width="90" Height="30" 
-                    Background="#E57373" Foreground="White" FontWeight="Bold"
+                    Background="{DynamicResource DangerBrush}" Foreground="{DynamicResource DangerTextBrush}" FontWeight="Bold"
                     Click="DeleteSelected_Click"/>
         </StackPanel>
     </Grid>
+    </Border>
 </Window>

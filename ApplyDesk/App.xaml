@@ -10,6 +10,8 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Resources/Colors.xaml"/>
+                <ResourceDictionary Source="Resources/Themes/LightTheme.xaml"/>
+                <ResourceDictionary Source="Resources/Themes/CommonStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <converters:StatusToColorConverter x:Key="StatusToColorConverter"/>
@@ -25,13 +27,7 @@
                 </ObjectDataProvider.MethodParameters>
             </ObjectDataProvider>
 
-            <Style TargetType="Button">
-                <Setter Property="FontSize" Value="13"/>
-            </Style>
 
-            <Style TargetType="TextBlock">
-                <Setter Property="FontSize" Value="13"/>
-            </Style>
 
         </ResourceDictionary>
     </Application.Resources>

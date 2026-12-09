@@ -1,0 +1,29 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="BackgroundBrush" Color="#FFE7EDF6"/>
+    <SolidColorBrush x:Key="PanelBrush" Color="#FFF5F8FD"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#FF202020"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#FF595959"/>
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#FFB5D6F8"/>
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#FF172B40"/>
+    <SolidColorBrush x:Key="ButtonBrush" Color="#FFE0E7F1"/>
+    <SolidColorBrush x:Key="ButtonTextBrush" Color="#FF202020"/>
+    <SolidColorBrush x:Key="InputBrush" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="InputTextBrush" Color="#FF202020"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="#FFAAAAAA"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#FFF2B6C0"/>
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#FF401C24"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="#FFAAE0C2"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#FFA65B00"/>
+    <SolidColorBrush x:Key="ErrorBrush" Color="#FFB22222"/>
+    <SolidColorBrush x:Key="PanelBorderBrush" Color="#D4DDE9"/>
+    <SolidColorBrush x:Key="StatusUnbeworbenBrush" Color="#737B87"/>
+    <SolidColorBrush x:Key="StatusBeworbenBrush" Color="#2563BB"/>
+    <SolidColorBrush x:Key="StatusKeineAntwortBrush" Color="#C27A16"/>
+    <SolidColorBrush x:Key="StatusEingeladenBrush" Color="#8052BD"/>
+    <SolidColorBrush x:Key="StatusAbgelehntBrush" Color="#C23E50"/>
+    <SolidColorBrush x:Key="StatusZusageBrush" Color="#268650"/>
+    <SolidColorBrush x:Key="NotesSurfaceBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="NotesPlaceholderBrush" Color="#666666"/>
+</ResourceDictionary>

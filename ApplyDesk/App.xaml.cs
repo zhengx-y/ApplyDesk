@@ -37,6 +37,7 @@ namespace ApplyDesk
             System.Threading.Thread.CurrentThread.CurrentCulture = culture;
             System.Threading.Thread.CurrentThread.CurrentUICulture = culture;
 
+            ApplyDesk.Services.ThemeService.Apply(settings.Theme);
             base.OnStartup(e);
         }
     }

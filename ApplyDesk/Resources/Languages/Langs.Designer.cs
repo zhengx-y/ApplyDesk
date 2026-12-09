@@ -962,5 +962,15 @@ namespace ApplyDesk.Resources.Languages {
             }
         }
 
+        public static string ThemeSwitchLight {
+            get { return ResourceManager.GetString("ThemeSwitchLight", resourceCulture); }
+        }
+
+        public static string ThemeSwitchDark {
+            get { return ResourceManager.GetString("ThemeSwitchDark", resourceCulture); }
+        }
+
+        public static string BtnSelectTemplatePreview => ResourceManager.GetString("BtnSelectTemplatePreview", resourceCulture);
+        public static string BtnRemoveTemplatePreview => ResourceManager.GetString("BtnRemoveTemplatePreview", resourceCulture);
     }
 }

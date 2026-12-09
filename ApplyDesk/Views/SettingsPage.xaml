@@ -7,13 +7,41 @@
       xmlns:lang="clr-namespace:ApplyDesk.Resources.Languages"
       mc:Ignorable="d" 
       d:DesignHeight="600" d:DesignWidth="800"
-      Title="{x:Static lang:Langs.TitleSettings}">
+      Title="{x:Static lang:Langs.TitleSettings}"
+        Foreground="{DynamicResource TextBrush}"
+        Background="{DynamicResource BackgroundBrush}">
+
+    <Page.Resources>
+        <Style TargetType="GroupBox">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GroupBox">
+                        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="{TemplateBinding Padding}">
+                            <StackPanel>
+                                <ContentPresenter ContentSource="Header" Margin="0,0,0,8" TextElement.FontWeight="SemiBold"/>
+                                <ContentPresenter ContentSource="Content"/>
+                            </StackPanel>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="30">
-            <TextBlock Text="{x:Static lang:Langs.HeaderSettings}" FontSize="28" FontWeight="Bold" Margin="0,0,0,20" Foreground="Black"/>
+        <StackPanel Margin="12" HorizontalAlignment="Stretch">
+            <TextBlock Text="{x:Static lang:Langs.HeaderSettings}" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,12" Foreground="{DynamicResource TextBrush}"/>
 
-            <GroupBox Header="{x:Static lang:Langs.GroupDataStorage}" Margin="0,0,0,20" Padding="10" FontSize="14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+            <GroupBox Header="{x:Static lang:Langs.GroupDataStorage}" Margin="0,0,0,10" Padding="14" FontSize="14">
                 <StackPanel>
                     <TextBlock Text="{x:Static lang:Langs.LblCurrentStoragePath}" Margin="0,5" FontSize="14"/>
                     <Grid Margin="0,5">
@@ -21,17 +49,15 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="PathTextBox" IsReadOnly="True" VerticalAlignment="Center" Padding="5" Background="#F0F0F0"/>
+                        <TextBox x:Name="PathTextBox" IsReadOnly="True" VerticalAlignment="Center" Padding="5" Background="{DynamicResource SurfaceBrush}"/>
                         <Button Grid.Column="1" Content="{x:Static lang:Langs.BtnChooseFolder}" Click="ChangeStoragePath_Click" Margin="10,0,0,0" Padding="10,5"/>
                     </Grid>
                     <TextBlock Text="{x:Static lang:Langs.HintRestartNote}" 
-                               FontSize="12" Foreground="#D35400" FontStyle="Italic" Margin="0,5,0,0"/>
+                               FontSize="12" Foreground="{DynamicResource WarningBrush}" FontStyle="Italic" TextWrapping="Wrap" Margin="0,5,0,0"/>
                 </StackPanel>
             </GroupBox>
-
-
             <GroupBox Header="{x:Static lang:Langs.GroupQuicklinks}"
-          Margin="0,0,0,20" Padding="10" FontSize="16">
+          Margin="0,0,0,10" Padding="14" FontSize="15">
                 <StackPanel>
                     <TextBlock Text="{x:Static lang:Langs.LblAddCustomLinks}"
                    FontSize="14" Margin="0,0,0,10"/>
@@ -56,7 +82,7 @@
                            VerticalAlignment="Center"
                            HorizontalAlignment="Left"
                            Margin="8,0,0,0"
-                           Foreground="#BBB"
+                           Foreground="{DynamicResource MutedBrush}"
                            FontStyle="Italic"
                            FontSize="14"/>
                         </Grid>
@@ -73,7 +99,7 @@
                            VerticalAlignment="Center"
                            HorizontalAlignment="Left"
                            Margin="8,0,0,0"
-                           Foreground="#BBB"
+                           Foreground="{DynamicResource MutedBrush}"
                            FontStyle="Italic"
                            FontSize="14"/>
                         </Grid>
@@ -101,7 +127,7 @@
                                     <Button Content="{x:Static lang:Langs.BtnDelete}"
                                 HorizontalAlignment="Right"
                                 Background="Transparent"
-                                Foreground="Red"
+                                Foreground="{DynamicResource ErrorBrush}"
                                 BorderThickness="0"/>
                                 </Grid>
                             </DataTemplate>
@@ -109,9 +135,9 @@
                     </ItemsControl>
                 </StackPanel>
             </GroupBox>
-
-
-            <GroupBox Header="{x:Static lang:Langs.GroupGeneral}" Margin="0,0,0,20" Padding="10" FontSize="16">
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+            <GroupBox Header="{x:Static lang:Langs.GroupGeneral}" Margin="0,0,0,10" Padding="14" FontSize="15">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
                         <TextBlock Text="Sprache / Language:" 
@@ -140,8 +166,7 @@
                 Click="CreateShortcut_Click"/>
                 </StackPanel>
             </GroupBox>
-
-            <GroupBox Header="{x:Static lang:Langs.GroupDangerZone}" BorderBrush="Red" Foreground="Red" Padding="10" Margin="0,0,0,10">
+            <GroupBox Header="{x:Static lang:Langs.GroupDangerZone}" BorderBrush="{DynamicResource ErrorBrush}" Foreground="{DynamicResource ErrorBrush}" Padding="14" Margin="0,0,0,10">
                 <StackPanel>
                     <CheckBox x:Name="CbDeleteAllUserData" 
                               Content="{x:Static lang:Langs.CheckDeleteUserData}" 
@@ -152,15 +177,17 @@
                               Margin="0,5"/>
 
                     <Button Content="{x:Static lang:Langs.BtnStartCleanup}" 
-                            Background="#FFE5E5" Foreground="DarkRed" FontWeight="Bold"
-                            Margin="0,15,0,0" Padding="10"
+                            Background="{DynamicResource DangerBrush}" Foreground="{DynamicResource DangerTextBrush}" FontWeight="Bold"
+                            HorizontalAlignment="Left" Margin="0,10,0,0" Padding="16,8"
                             Click="DeleteAllData_Click"/>
                 </StackPanel>
             </GroupBox>
+                </StackPanel>
+            </Grid>
 
             <TextBlock Text="Developed by Zhengxin Ye" 
                        FontSize="13" 
-                       Foreground="#777777" 
+                       Foreground="{DynamicResource MutedBrush}" 
                        HorizontalAlignment="Center" 
                        Margin="0,15,0,10" 
                        FontWeight="SemiBold"/>

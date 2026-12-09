@@ -3,6 +3,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Media.Imaging;
 using ApplyDesk.Models;
 using ApplyDesk.Services;
 using ApplyDesk.Resources.Languages;
@@ -26,6 +27,93 @@ namespace ApplyDesk.Views
             InitializeComponent();
             _company = company;
             _companyElement = companyElement;
+            LoadCustomPreview();
+        }
+
+        private static string PreviewPath => Path.Combine(new FileService().GetStoragePath(),
+            "user-files", "User_Template_Preview.png");
+
+        private static BitmapImage ReadPreview(string path)
+        {
+            using var stream = File.OpenRead(path);
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = 1600;
+            image.StreamSource = stream;
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+
+        private void ShowPreview(BitmapImage? image)
+        {
+            CustomPreviewImage.Source = image;
+            CustomPreviewPlaceholder.Visibility = image == null ? Visibility.Visible : Visibility.Collapsed;
+            RemovePreviewButton.Visibility = image == null ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private void LoadCustomPreview()
+        {
+            try
+            {
+                ShowPreview(File.Exists(PreviewPath) ? ReadPreview(PreviewPath) : null);
+            }
+            catch (Exception ex)
+            {
+                ShowPreview(null);
+                RemovePreviewButton.Visibility = Visibility.Visible;
+                MessageBox.Show(this, ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void SelectPreview_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new OpenFileDialog { Title = Langs.BtnSelectTemplatePreview, Filter = Langs.FilterImages };
+            if (dialog.ShowDialog(this) != true) return;
+            string? temporary = null;
+            try
+            {
+                var image = ReadPreview(dialog.FileName);
+                string target = PreviewPath;
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(image));
+                using (var stream = new FileStream(temporary, FileMode.CreateNew))
+                {
+                    encoder.Save(stream);
+                    stream.Flush(true);
+                }
+                File.Move(temporary, target, true);
+                ShowPreview(image);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                if (temporary != null)
+                {
+                    try { File.Delete(temporary); }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+            }
+        }
+
+        private void RemovePreview_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                File.Delete(PreviewPath);
+                ShowPreview(null);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void SelectGenericTemplate_Click(object sender, RoutedEventArgs e)

@@ -29,6 +29,7 @@ namespace ApplyDesk
         public MainWindow()
         {
             InitializeComponent();
+            UpdateThemeButton();
 
             // Services initialisieren
             CompanyService = new CompanyService(Companies);
@@ -43,6 +44,58 @@ namespace ApplyDesk
             NavigationService.NavigateTo(new CompanyListPage(Companies));
 
             this.Loaded += MainWindow_Loaded;
+        }
+
+        private void UpdateThemeButton()
+        {
+            bool dark = ThemeService.Current == AppThemeMode.Dark;
+
+            ThemeToggleButton.Content = dark ? "☀" : "☾";
+            ThemeToggleButton.ToolTip = dark
+                ? Langs.ThemeSwitchLight
+                : Langs.ThemeSwitchDark;
+
+            System.Windows.Automation.AutomationProperties.SetName(
+                ThemeToggleButton,
+                dark ? Langs.ThemeSwitchLight : Langs.ThemeSwitchDark);
+        }
+
+        private void ThemeToggle_Click(object sender, RoutedEventArgs e)
+        {
+            var previous = ThemeService.Current;
+
+            try
+            {
+                var settings = _fileService.LoadSettings();
+
+                settings.Theme = previous == AppThemeMode.Dark
+                    ? AppThemeMode.Light
+                    : AppThemeMode.Dark;
+
+                ThemeService.Apply(settings.Theme);
+
+                try
+                {
+                    _fileService.SaveSettings(settings);
+                }
+                catch
+                {
+                    ThemeService.Apply(previous);
+                    throw;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    Langs.MsgInfo,
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+            finally
+            {
+                UpdateThemeButton();
+            }
         }
 
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)

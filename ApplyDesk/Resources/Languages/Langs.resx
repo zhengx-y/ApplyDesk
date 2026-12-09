@@ -432,4 +432,16 @@ Total:</value>
   <data name="MsgNoCompanyMatches" xml:space="preserve">
     <value>No matching companies</value>
   </data>
+  <data name="ThemeSwitchLight" xml:space="preserve">
+    <value>Switch to light mode</value>
+  </data>
+  <data name="ThemeSwitchDark" xml:space="preserve">
+    <value>Switch to dark mode</value>
+  </data>
+  <data name="BtnSelectTemplatePreview" xml:space="preserve">
+    <value>Select preview image</value>
+  </data>
+  <data name="BtnRemoveTemplatePreview" xml:space="preserve">
+    <value>Remove preview</value>
+  </data>
 </root>

@@ -10,7 +10,9 @@
       xmlns:System="clr-namespace:System;assembly=mscorlib"
       mc:Ignorable="d" 
       d:DesignHeight="450" d:DesignWidth="800"
-      Title="{x:Static lang:Langs.TitleCompanyList}">
+      Title="{x:Static lang:Langs.TitleCompanyList}"
+        Foreground="{DynamicResource TextBrush}"
+        Background="Transparent">
 
     <Page.Resources>
         <converters:StatusToColorConverter x:Key="StatusToColorConverter"/>
@@ -27,26 +29,26 @@
         </ObjectDataProvider>
     </Page.Resources>
 
-    <Grid Background="{StaticResource BackgroundBrush}">
+    <Grid Background="Transparent">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <Grid Margin="25,15,25,0">
+        <Grid Margin="12,12,12,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Label Content="{x:Static lang:Langs.LblCompanySearch}" Target="{Binding ElementName=CompanySearchBox}"
-                   VerticalAlignment="Center" Foreground="{StaticResource TextBrush}"/>
+                   VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
             <TextBox x:Name="CompanySearchBox" Grid.Column="1" Margin="8,0" MinHeight="30"
                      VerticalContentAlignment="Center" Padding="6,0" FontSize="14"/>
             <Button Grid.Column="2" Content="{x:Static lang:Langs.BtnClearCompanySearch}"
                     Click="ClearCompanySearch_Click" Padding="12,4"/>
         </Grid>
-        <TextBlock Grid.Row="1" Margin="25,6,25,0" Foreground="{StaticResource TextBrush}">
+        <TextBlock Grid.Row="1" Margin="12,8,12,0" Foreground="{DynamicResource TextBrush}">
             <TextBlock.Text>
                 <MultiBinding StringFormat="{x:Static lang:Langs.LblCompanySearchCount}">
                     <Binding ElementName="CompanyListBox" Path="Items.Count"/>
@@ -55,7 +57,7 @@
             </TextBlock.Text>
         </TextBlock>
         <ListBox Grid.Row="2" x:Name="CompanyListBox"
-                 Margin="15"
+                 Margin="8"
                  Background="Transparent"
                  BorderThickness="0"
                  MouseDoubleClick="CompanyListBox_MouseDoubleClick"
@@ -64,70 +66,42 @@
 
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <Grid Margin="0,0,0,-5">
-                        <Border Background="{Binding Status, Converter={StaticResource StatusToColorConverter}}" 
-                                CornerRadius="10" Margin="10">
-                            <Border.CacheMode>
-                                <BitmapCache EnableClearType="True" RenderAtScale="1"/>
-                            </Border.CacheMode>
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="15" Opacity="0.4"/>
-                            </Border.Effect>
-                        </Border>
-
-                        <Border Background="Transparent" Padding="20" Margin="10">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
-                                <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
-
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="25,0,15,0" Opacity="0.8">
-                                    <TextBlock Text="{x:Static lang:Langs.LblLastUpdated}" 
-               FontSize="10" 
-               Foreground="White" 
-               HorizontalAlignment="Right"/>
-
-                                    <TextBlock Text="{Binding LastModified, StringFormat={}{0:dd.MM.yyyy HH:mm}}" 
-               FontSize="13" 
-               Foreground="White" 
-               HorizontalAlignment="Right"/>
-                                </StackPanel>
-
-                                <ComboBox Grid.Column="2" 
-                                          ItemsSource="{Binding Source={StaticResource StatusEnumValues}}"
-                                          SelectedItem="{Binding Status, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          Width="152" Height="30"
-                                          VerticalContentAlignment="Center"
-                                          SelectionChanged="StatusComboBox_SelectionChanged">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Converter={StaticResource EnumToLocalizedNameConverter}}"/>
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-
-                                <Border Grid.Column="3" 
-                                        Background="Transparent" 
-                                        Padding="15,0" 
-                                        VerticalAlignment="Stretch"
-                                        Cursor="Hand">
-                                    <CheckBox VerticalAlignment="Center" 
-                                              HorizontalAlignment="Center"
-                                              IsChecked="{Binding IsSelectedForAction, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                              Click="SelectionCheckBox_Click">
-                                        <CheckBox.LayoutTransform>
-                                            <ScaleTransform ScaleX="2.7" ScaleY="2.7"/>
-                                        </CheckBox.LayoutTransform>
-                                    </CheckBox>
-                                </Border>
-                            </Grid>
-                        </Border>
-                    </Grid>
+                    <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="2,3">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="8" CornerRadius="4" Margin="0,0,12,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="{DynamicResource StatusUnbeworbenBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static localModels:ApplicationStatus.Beworben}"><Setter Property="Background" Value="{DynamicResource StatusBeworbenBrush}"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static localModels:ApplicationStatus.KeineAntwort}"><Setter Property="Background" Value="{DynamicResource StatusKeineAntwortBrush}"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static localModels:ApplicationStatus.Eingeladen}"><Setter Property="Background" Value="{DynamicResource StatusEingeladenBrush}"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static localModels:ApplicationStatus.Abgelehnt}"><Setter Property="Background" Value="{DynamicResource StatusAbgelehntBrush}"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static localModels:ApplicationStatus.Zusage}"><Setter Property="Background" Value="{DynamicResource StatusZusageBrush}"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                                <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                <TextBlock Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,4,0,0">
+                                    <Run Text="{x:Static lang:Langs.LblLastUpdated}"/><Run Text=" "/><Run Text="{Binding LastModified, Mode=OneWay, StringFormat={}{0:dd.MM.yyyy HH:mm}}"/>
+                                </TextBlock>
+                            </StackPanel>
+                            <ComboBox Grid.Column="2" ItemsSource="{Binding Source={StaticResource StatusEnumValues}}"
+                                      SelectedItem="{Binding Status, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      Width="152" Height="34" VerticalAlignment="Center" SelectionChanged="StatusComboBox_SelectionChanged">
+                                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource EnumToLocalizedNameConverter}}"/></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <CheckBox Grid.Column="3" Margin="16,0,4,0" VerticalAlignment="Center" IsChecked="{Binding IsSelectedForAction, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Click="SelectionCheckBox_Click"/>
+                        </Grid>
+                    </Border>
                 </DataTemplate>
             </ListBox.ItemTemplate>
 
@@ -137,26 +111,16 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="SelectionBorder" 
-                                        Background="Transparent" 
-                                        BorderThickness="0" 
-                                        Margin="5,2"
-                                        RenderTransformOrigin="0.5,0.5">
-                                    <Border.RenderTransform>
-                                        <ScaleTransform ScaleX="1" ScaleY="1"/>
-                                    </Border.RenderTransform>
-                                    <ContentPresenter />
+                                <Border x:Name="SelectionBorder" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="12" Margin="2,1">
+                                    <ContentPresenter/>
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="SelectionBorder" Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}"/>
                                         <Setter Property="Cursor" Value="Hand"/>
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="SelectionBorder" Property="RenderTransform">
-                                            <Setter.Value>
-                                                <ScaleTransform ScaleX="0.996" ScaleY="0.996"/>
-                                            </Setter.Value>
-                                        </Setter>
+                                        <Setter TargetName="SelectionBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -167,7 +131,7 @@
         </ListBox>
         <TextBlock Grid.Row="2" Text="{x:Static lang:Langs.MsgNoCompanyMatches}"
                    HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
-                   Foreground="{StaticResource TextBrush}">
+                   Foreground="{DynamicResource TextBrush}">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
                     <Setter Property="Visibility" Value="Collapsed"/>

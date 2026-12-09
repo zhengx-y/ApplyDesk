@@ -7,23 +7,25 @@
         xmlns:lang="clr-namespace:ApplyDesk.Resources.Languages"
         mc:Ignorable="d"
         Title="{x:Static lang:Langs.TitleAddCompany}"
-        Height="200" Width="350"
+        SizeToContent="Height" Width="400" MinWidth="350" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource BackgroundBrush}"
-        Loaded="Window_Loaded">
+        Background="{DynamicResource BackgroundBrush}"
+        Loaded="Window_Loaded"
+        Foreground="{DynamicResource TextBrush}">
 
-    <StackPanel Margin="20">
+    <Border Margin="12" Padding="16" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1" CornerRadius="12">
+    <StackPanel>
         <TextBlock Text="{x:Static lang:Langs.LblQuestionCompanyName}" 
                    FontSize="14"
-                   Foreground="Black" 
+                   Foreground="{DynamicResource TextBrush}" 
                    Margin="0,0,0,10"/>
 
         <TextBox x:Name="InputTextBox" 
-                 FontSize="18" 
+                 FontSize="16" 
                  Height="35" 
                  VerticalContentAlignment="Center"
                  Padding="5,0"
-                 Margin="0,0,0,20"/>
+                 Margin="0,0,0,14"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="{x:Static lang:Langs.BtnAdd}" 
@@ -31,16 +33,17 @@
                     Margin="0,0,10,0" 
                     Click="Ok_Click" 
                     IsDefault="True"
-                    Background="#4CAF50" 
-                    Foreground="White"
+                    Background="{DynamicResource PrimaryBrush}" 
+                    Foreground="{DynamicResource AccentTextBrush}"
                     FontWeight="Bold"/>
 
             <Button Content="{x:Static lang:Langs.BtnCancel}" 
                     Width="90" Height="30" 
                     Click="Cancel_Click" 
                     IsCancel="True"
-                    Background="Transparent"
-                    Foreground="Gray"/>
+                    Background="{DynamicResource ButtonBrush}"
+                    Foreground="{DynamicResource ButtonTextBrush}"/>
         </StackPanel>
     </StackPanel>
+    </Border>
 </Window>

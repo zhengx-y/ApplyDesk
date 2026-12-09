@@ -10,7 +10,9 @@
         Title="ApplyDesk"
         Height="720" Width="1280"
         PreviewKeyDown="Window_PreviewKeyDown"
-        WindowState="Maximized">
+        WindowState="Maximized"
+        Foreground="{DynamicResource TextBrush}"
+        Background="{DynamicResource BackgroundBrush}">
 
     <Window.Resources>
         <conv:EnumToLocalizedNameConverter x:Key="EnumToLocalizedNameConverter" />
@@ -18,34 +20,37 @@
         <ScaleTransform x:Key="SideScale" ScaleX="1" ScaleY="1"/>
     </Window.Resources>
 
-    <Grid Background="{StaticResource BackgroundBrush}" PreviewMouseWheel="Window_PreviewMouseWheel">
+    <Grid Background="{DynamicResource BackgroundBrush}" PreviewMouseWheel="Window_PreviewMouseWheel">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="5"/>
+            <RowDefinition Height="8"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <Grid x:Name="TopBarGrid" Grid.Row="0" Margin="10" RenderTransform="{StaticResource TopScale}" RenderTransformOrigin="0,0">
+        <Border Grid.Row="0" Margin="10,10,10,0" Background="{DynamicResource PanelBrush}" CornerRadius="12" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"/>
+        <ScrollViewer Grid.Row="0" Margin="20,18,20,8" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <Grid x:Name="TopBarGrid" RenderTransform="{StaticResource TopScale}" RenderTransformOrigin="0,0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*" MinWidth="12"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Content="{x:Static lang:Langs.BtnBack}" Width="75" Height="40" Margin="0,0,10,0" Click="NavigateBack_Click"/>
                 <Button Content="{x:Static lang:Langs.BtnSaveAll}" Width="160" Height="40" Margin="0,0,10,0" Click="SaveAllData_Click"/>
 
-                <Rectangle Width="1" Height="25" Fill="Gray" Margin="10,0,15,0" VerticalAlignment="Center"/>
+                
 
                 <Button x:Name="BtnBulkDelete" 
                         Content="{x:Static lang:Langs.BtnBulkDelete}" 
                         Width="135" Height="40" Margin="0,0,10,0" 
-                        Click="BulkDelete_Click" Background="#E57373" Foreground="White" FontWeight="Bold"/>
+                        Click="BulkDelete_Click" Background="{DynamicResource DangerBrush}" Foreground="{DynamicResource DangerTextBrush}" FontWeight="Bold"/>
 
                 <StackPanel x:Name="MultiSelectBar" Orientation="Horizontal" Visibility="Collapsed">
                     <Button Content="{x:Static lang:Langs.BtnClearSelection}" 
                             Width="130" Height="40" Margin="0,0,10,0" 
-                            Click="ClearSelection_Click" Background="#CFD8DC"/>
+                            Click="ClearSelection_Click" Background="{DynamicResource ButtonBrush}"/>
 
                     <ComboBox x:Name="BulkStatusCombo" Width="150" Height="40" 
                               SelectionChanged="BulkStatus_Changed"
@@ -59,7 +64,7 @@
                 </StackPanel>
             </StackPanel>
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <StackPanel Orientation="Vertical" VerticalAlignment="Center" Margin="0,0,15,0">
                     <CheckBox x:Name="CheckRejectedBottom" Content="{x:Static lang:Langs.SortCheckRejectedBottom}" FontSize="11" Click="SortTrigger_Click"/>
                     <CheckBox x:Name="CheckNoResponseBottom" Content="{x:Static lang:Langs.SortCheckNoResponseBottom}" FontSize="11" Click="SortTrigger_Click"/>
@@ -77,27 +82,31 @@
                 </ComboBox>
 
                 <Button Content="{x:Static lang:Langs.BtnAddCompany}" Width="160" Height="40" 
-                        Click="AddCompany_Click" Background="{StaticResource PrimaryBrush}" 
-                        Foreground="White" FontWeight="Bold"/>
+                        Margin="0,0,8,0" Click="AddCompany_Click" Background="{DynamicResource PrimaryBrush}" 
+                        Foreground="{DynamicResource AccentTextBrush}" FontWeight="Bold"/>
+                <Button x:Name="ThemeToggleButton" Width="40" Height="40" FontSize="20"
+                        Click="ThemeToggle_Click"/>
             </StackPanel>
         </Grid>
+        </ScrollViewer>
 
-        <Border Grid.Row="1" Background="{StaticResource PrimaryBrush}" HorizontalAlignment="Stretch"/>
+        
 
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="2" Margin="10,0,10,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="10"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" RenderTransform="{StaticResource SideScale}">
-                <StackPanel x:Name="SidebarGrid" Width="200">
-                    <Button Content="{x:Static lang:Langs.BtnOpenResume}" Margin="10,15,10,5" Height="40" Background="#81C784" Click="Resume_Click"/>
-                    <Button Content="{x:Static lang:Langs.BtnOpenAppFolder}" Margin="10,5" Height="40" Background="#64B5F6" Click="OpenApplicationsFolder_Click"/>
+            <Border Grid.Column="0" Background="{DynamicResource PanelBrush}" CornerRadius="12" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"/>
+            <ScrollViewer Grid.Column="0" Margin="1,8" VerticalScrollBarVisibility="Auto" RenderTransform="{StaticResource SideScale}">
+                <StackPanel x:Name="SidebarGrid" Width="200" Background="Transparent">
+                    <Button Content="{x:Static lang:Langs.BtnOpenResume}" Margin="10,15,10,5" Height="40" Background="{DynamicResource SuccessBrush}" Click="Resume_Click"/>
+                    <Button Content="{x:Static lang:Langs.BtnOpenAppFolder}" Margin="10,5" Height="40" Background="{DynamicResource PrimaryBrush}" Click="OpenApplicationsFolder_Click"/>
 
-                    <Separator Margin="15,10" Background="Gray"/>
-                    <TextBlock Text="{x:Static lang:Langs.HeaderMyLinks}" Foreground="Gray" Margin="15,0,0,5" FontSize="12" FontWeight="Bold"/>
+                    <Separator Margin="15,10" Background="{DynamicResource BorderBrush}"/>
+                    <TextBlock Text="{x:Static lang:Langs.HeaderMyLinks}" Foreground="{DynamicResource MutedBrush}" Margin="15,0,0,5" FontSize="12" FontWeight="Bold"/>
 
                     <ItemsControl ItemsSource="{Binding CustomLinks, RelativeSource={RelativeSource AncestorType=Window}}">
                         <ItemsControl.ItemTemplate>
@@ -107,8 +116,8 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <Separator Margin="15,10" Background="Gray"/>
-                    <TextBlock Text="{x:Static lang:Langs.HeaderPortals}" Foreground="Gray" Margin="15,0,0,5" FontSize="12" FontWeight="Bold"/>
+                    <Separator Margin="15,10" Background="{DynamicResource BorderBrush}"/>
+                    <TextBlock Text="{x:Static lang:Langs.HeaderPortals}" Foreground="{DynamicResource MutedBrush}" Margin="15,0,0,5" FontSize="12" FontWeight="Bold"/>
 
                     <Button Content="AMS Alle Jobs" Margin="10,2" Height="35" Click="Quicklink_Click" Tag="https://jobs.ams.at/public/emps/"/>
                     <Button Content="karriere.at" Margin="10,2" Height="35" Click="Quicklink_Click" Tag="https://www.karriere.at"/>
@@ -119,13 +128,14 @@
                     <Button Content="Metajob" Margin="10,2" Height="35" Click="Quicklink_Click" Tag="https://www.metajob.at"/>
                     <Button Content="Willhaben Jobs" Margin="10,2" Height="35" Click="Quicklink_Click" Tag="https://www.willhaben.at/jobs/"/>
 
-                    <Separator Margin="15,10" Background="Gray"/>
-                    <Button Content="{x:Static lang:Langs.BtnSettings}" Margin="10,5,10,10" Height="40" Background="#9E9E9E" Click="Settings_Click"/>
+                    <Separator Margin="15,10" Background="{DynamicResource BorderBrush}"/>
+                    <Button Content="{x:Static lang:Langs.BtnSettings}" Margin="10,5,10,10" Height="40" Background="{DynamicResource ButtonBrush}" Click="Settings_Click"/>
                 </StackPanel>
             </ScrollViewer>
 
-            <Border Grid.Column="1" Background="{StaticResource PrimaryBrush}"/>
+            
 
+            <Border Grid.Column="2" Background="{DynamicResource PanelBrush}" CornerRadius="12" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"/>
             <Frame x:Name="MainFrame" Grid.Column="2" Margin="10" NavigationUIVisibility="Hidden"/>
         </Grid>
     </Grid>

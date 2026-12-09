@@ -2,9 +2,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <SolidColorBrush x:Key="PrimaryBrush" Color="#3A7AFE"/>
-    <SolidColorBrush x:Key="BackgroundBrush" Color="#F5F7FA"/>
-    <SolidColorBrush x:Key="TextBrush" Color="#1E1E1E"/>
     <SolidColorBrush x:Key="ZusageBrush" Color="#06B021"/>
     <SolidColorBrush x:Key="AbgelehntBrush" Color="#8B0000"/>
     <SolidColorBrush x:Key="BeworbenBrush" Color="#00008B"/>

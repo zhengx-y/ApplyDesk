@@ -30,7 +30,8 @@
 		</Content>
 	</ItemGroup>
 	<ItemGroup>
-	  <Content Remove="Resources\Languages\Langs.en.resx" />
+	  <Content Remove="Resources\Themes\**\*.xaml" />
+      <Content Remove="Resources\Languages\Langs.en.resx" />
       <Content Remove="Resources\Languages\Langs.de.resx" />
 	  <Content Remove="Resources\Languages\Langs.resx" />
 	</ItemGroup>
