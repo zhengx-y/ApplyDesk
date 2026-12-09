@@ -49,14 +49,11 @@ namespace ApplyDesk.Views
 
                 if (result == MessageBoxResult.Yes)
                 {
-                    foreach (var link in toDelete)
-                    {
-                        _main.CustomLinks.Remove(link);
-                    }
-
-                    // Speichern über FileService
-                    var fs = new FileService();
-                    fs.SaveCustomLinks(new List<SidebarLink>(_main.CustomLinks));
+                    var updated = new List<SidebarLink>(_main.CustomLinks);
+                    foreach (var link in toDelete) updated.Remove(link);
+                    try { new FileService().SaveCustomLinks(updated); }
+                    catch (System.Exception ex) { MessageBox.Show(ex.Message); return; }
+                    foreach (var link in toDelete) _main.CustomLinks.Remove(link);
                 }
             }
             this.Close();

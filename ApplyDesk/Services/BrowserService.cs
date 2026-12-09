@@ -23,8 +23,8 @@ namespace ApplyDesk.Services
             }
             catch (Exception ex)
             {
-                // Hier könnte man Langs.MsgInfo nutzen, falls man eine MessageBox will
-                Debug.WriteLine($"{Langs.ErrLinkOpened}: {ex.Message}");
+                MessageBox.Show($"{Langs.ErrLinkOpened}: {ex.Message}", Langs.MsgInfo,
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 

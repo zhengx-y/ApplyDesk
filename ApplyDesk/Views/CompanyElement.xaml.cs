@@ -19,6 +19,7 @@ namespace ApplyDesk.Views
     {
         public Company Company { get; }
         private bool _isUpdating = false;
+        private bool _notesLoadFailed;
         private readonly NotizenBoxImageInsertService _imageService = new NotizenBoxImageInsertService();
 
         // --- 1. INITIALISIERUNG & LADEN ---
@@ -45,6 +46,8 @@ namespace ApplyDesk.Views
         {
             if (NotizenBox == null) return;
             _isUpdating = true;
+            _notesLoadFailed = false;
+            NotizenBox.IsReadOnly = false;
             try
             {
                 if (!string.IsNullOrEmpty(Company.NotesXaml))
@@ -55,7 +58,12 @@ namespace ApplyDesk.Views
                 }
                 else { NotizenBox.Document.Blocks.Clear(); }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                _notesLoadFailed = true;
+                NotizenBox.IsReadOnly = true;
+                MessageBox.Show($"{Langs.MsgInfo}: {ex.Message}");
+            }
             finally
             {
                 _isUpdating = false;
@@ -79,7 +87,7 @@ namespace ApplyDesk.Views
         // --- 2. NOTIZEN-LOGIK (SYNC & UI) ---
         public void SyncNotizenToModel()
         {
-            if (_isUpdating || NotizenBox == null || Company == null) return;
+            if (_isUpdating || _notesLoadFailed || NotizenBox == null || Company == null) return;
 
             TextRange range = new TextRange(NotizenBox.Document.ContentStart, NotizenBox.Document.ContentEnd);
             bool hasText = !string.IsNullOrWhiteSpace(range.Text) && range.Text != "\r\n";
@@ -180,7 +188,7 @@ namespace ApplyDesk.Views
                 catch (Exception ex)
                 {
                     MessageBox.Show($"{Langs.MsgErrorOpenOriginal}: {ex.Message}");
-                    Company.LastApplicationPath = null;
+                    // Retain the reference so a temporary access failure can be retried.
                 }
             }
         }

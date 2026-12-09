@@ -286,7 +286,7 @@
     <value>Delete all user data (Companies, Notes, Registry)</value>
   </data>
   <data name="CheckDeleteAppFolder" xml:space="preserve">
-    <value>Remove app completely (Delete program folder)</value>
+    <value>Prepare app removal (delete program files manually)</value>
   </data>
   <data name="BtnStartCleanup" xml:space="preserve">
     <value>Start Cleanup</value>

@@ -73,18 +73,18 @@ namespace ApplyDesk
             foreach (var link in links) CustomLinks.Add(link);
         }
 
-        public void SaveAllData()
+        public bool SaveAllData()
         {
             if (MainFrame.Content is CompanyElement detailPage)
             {
                 detailPage.SyncNotizenToModel();
             }
-            _fileService.Save(Companies);
+            return _fileService.Save(Companies);
         }
 
         private void SaveAllData_Click(object sender, RoutedEventArgs e)
         {
-            SaveAllData();
+            if (!SaveAllData()) return;
             MessageBox.Show(Langs.MsgSaved, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Information);
             ApplySorting();
         }
@@ -181,7 +181,7 @@ namespace ApplyDesk
         #region UI, Zoom & Navigation
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.S) { SaveAllData(); MessageBox.Show(Langs.MsgSaved, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Information); ApplySorting(); e.Handled = true; }
+            if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.S) { if (SaveAllData()) MessageBox.Show(Langs.MsgSaved, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Information); ApplySorting(); e.Handled = true; }
             if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.N) { AddCompany_Click(this, new RoutedEventArgs()); e.Handled = true; }
             if (e.Key == Key.Delete && !IsUserTyping()) { BulkDelete_Click(this, new RoutedEventArgs()); e.Handled = true; }
         }
@@ -236,14 +236,7 @@ namespace ApplyDesk
 
         private void NavigateBack_Click(object sender, RoutedEventArgs e)
         {
-            // 1. Daten aus der Detailseite (CompanyElement) sichern
-            if (MainFrame.Content is CompanyElement detailPage)
-            {
-                detailPage.SyncNotizenToModel();
-            }
-
-            // 2. Speichern (schreibt alles in die Datei)
-            _fileService.Save(Companies);
+            if (!SaveAllData()) return;
 
             // 3. Sortierung neu berechnen (jetzt steht die geänderte Firma oben)
             ApplySorting();
@@ -283,7 +276,7 @@ namespace ApplyDesk
         private void SortTrigger_Click(object sender, RoutedEventArgs e) => ApplySorting();
         private void Settings_Click(object sender, RoutedEventArgs e)
         {
-            SaveAllData();
+            if (!SaveAllData()) return;
             NavigationService.NavigateTo(new SettingsPage());
         }
 
@@ -298,7 +291,14 @@ namespace ApplyDesk
             };
         }
 
-        protected override void OnClosing(System.ComponentModel.CancelEventArgs e) { SaveAllData(); base.OnClosing(e); }
+        internal bool SuppressSaveOnCleanup { get; set; }
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            base.OnClosing(e);
+            if (!e.Cancel && !SuppressSaveOnCleanup && !SaveAllData())
+                e.Cancel = true;
+        }
         #endregion
     }
 }

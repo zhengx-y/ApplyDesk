@@ -19,7 +19,19 @@ namespace ApplyDesk
                 return;
             }
             var service = new ApplyDesk.Services.FileService();
-            var settings = service.LoadSettings();
+            ApplyDesk.Models.AppSettings settings;
+            try
+            {
+                settings = service.LoadSettings();
+                service.Load();
+                service.LoadCustomLinks();
+            }
+            catch (System.Exception ex)
+            {
+                MessageBox.Show("ApplyDesk could not read its data. No data was reset. Check the files and recovery backups before restarting.\n" + ex.Message);
+                Shutdown(1);
+                return;
+            }
 
             var culture = new System.Globalization.CultureInfo(settings.Language);
             System.Threading.Thread.CurrentThread.CurrentCulture = culture;

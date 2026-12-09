@@ -52,12 +52,22 @@ namespace ApplyDesk.Views
                 string? cultureCode = selectedItem.Tag?.ToString();
                 if (string.IsNullOrEmpty(cultureCode)) return;
                 var service = new FileService();
-                var settings = service.LoadSettings();
+                AppSettings settings;
+                try { settings = service.LoadSettings(); }
+                catch (Exception ex) { MessageBox.Show(ex.Message); return; }
 
                 if (settings.Language != cultureCode)
                 {
                     settings.Language = cultureCode;
-                    service.SaveSettings(settings);
+                    try { service.SaveSettings(settings); }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(ex.Message);
+                        _isPageInitialized = false;
+                        try { LoadSettingsIntoUI(); } catch (Exception loadError) { MessageBox.Show(loadError.Message); }
+                        finally { _isPageInitialized = true; }
+                        return;
+                    }
 
                     // Benutzt HintRestartNote und MsgInfo
                     MessageBox.Show(Langs.HintRestartNote, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -104,7 +114,11 @@ namespace ApplyDesk.Views
                 // Neuer Key: MsgPathUpdatedRestart
                 MessageBox.Show(Langs.MsgPathUpdatedRestart, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Information);
 
-                RestartService.RestartApplication();
+                if (!RestartService.RestartApplication())
+                {
+                    fileService.SaveStoragePath(oldPath);
+                    PathTextBox.Text = oldPath;
+                }
             }
             catch (Exception ex)
             {
@@ -120,14 +134,8 @@ namespace ApplyDesk.Views
 
             if (!delUserData && !delApp) return;
 
-            // Neuer Key: MsgCleanupConfirm
-            var result = MessageBox.Show(Langs.MsgCleanupConfirm, Langs.MsgConfirmDeleteTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning);
-
-            if (result == MessageBoxResult.Yes)
-            {
-                new FileService().FullCleanup(delUserData, delApp, PathTextBox.Text);
+            if (new FileService().FullCleanup(delUserData, delApp))
                 Application.Current.Shutdown();
-            }
         }
 
         private void CreateShortcut_Click(object sender, RoutedEventArgs e)
@@ -150,8 +158,10 @@ namespace ApplyDesk.Views
                 var newLink = new SidebarLink { Name = name, Url = url };
                 var mainWindow = (MainWindow)Application.Current.MainWindow;
 
+                var updated = new List<SidebarLink>(mainWindow.CustomLinks) { newLink };
+                try { new FileService().SaveCustomLinks(updated); }
+                catch (Exception ex) { MessageBox.Show(ex.Message); return; }
                 mainWindow.CustomLinks.Add(newLink);
-                new FileService().SaveCustomLinks(new List<SidebarLink>(mainWindow.CustomLinks));
 
                 TxtLinkName.Clear();
                 TxtLinkUrl.Clear();

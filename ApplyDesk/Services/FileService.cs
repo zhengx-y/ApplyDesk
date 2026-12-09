@@ -48,100 +48,177 @@ namespace ApplyDesk.Services
             }
         }
 
+        private T ReadJson<T>(string path, Func<T> missing) where T : class
+        {
+            string json;
+            try { json = File.ReadAllText(path); }
+            catch (FileNotFoundException)
+            {
+                if (File.Exists(path + ".bak"))
+                    throw new IOException("Primary data file is missing; a recovery backup exists: " + path);
+                return missing();
+            }
+            return JsonSerializer.Deserialize<T>(json, _jsonOptions)
+                ?? throw new IOException("Invalid null JSON data: " + path);
+        }
+
+        private void WriteJson<T>(string path, T value) where T : class
+        {
+            // Validate existing data before replacing it, even after startup.
+            if (path == _filePath) Load();
+            else if (path == _settingsPath) LoadSettings();
+            else LoadCustomLinks();
+            string json = JsonSerializer.Serialize(value, _jsonOptions);
+            if (File.Exists(path) && File.ReadAllText(path) == json) return;
+            string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    byte[] bytes = System.Text.Encoding.UTF8.GetBytes(json);
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
+                if (File.Exists(path)) File.Replace(temp, path, path + ".bak");
+                else File.Move(temp, path);
+            }
+            finally { if (File.Exists(temp)) File.Delete(temp); }
+        }
+
         public List<Company> Load()
         {
-            try
-            {
-                if (!File.Exists(_filePath)) return new List<Company>();
-                string json = File.ReadAllText(_filePath);
-                return JsonSerializer.Deserialize<List<Company>>(json, _jsonOptions) ?? new List<Company>();
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine("Fehler beim Laden: " + ex.Message);
-                return new List<Company>();
-            }
+            var companies = ReadJson(_filePath, () => new List<Company>());
+            if (companies.Exists(c => c is null)) throw new IOException("Invalid company record: " + _filePath);
+            return companies;
         }
 
-        public void Save(IEnumerable<Company> companies)
+        public bool Save(IEnumerable<Company> companies)
         {
             try
             {
-                Directory.CreateDirectory(_basePath);
-                string json = JsonSerializer.Serialize(companies, _jsonOptions);
-                File.WriteAllText(_filePath, json);
+                WriteJson(_filePath, new List<Company>(companies));
+                return true;
             }
             catch (Exception ex)
             {
-                // Nutzt Langs für die Fehlermeldung
                 MessageBox.Show($"{Langs.MsgInfo}: {ex.Message}");
+                return false;
             }
         }
 
-        public void FullCleanup(bool deleteAllUserData, bool deleteAppFolder, string currentPath)
+        // Never execute shell commands or recursively remove the configured storage root.
+        public bool FullCleanup(bool deleteAllUserData, bool deleteAppFolder)
         {
-            string userDataPath = (!string.IsNullOrEmpty(currentPath) ? currentPath : GetStoragePath()).TrimEnd('\\');
-            string exePath = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
-            string batchFile = Path.Combine(Path.GetTempPath(), "cleanup_applydesk.bat");
-
-            // 1. AUTOSTART ENTFERNEN
+            bool german = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
+            string Text(string en, string de) => german ? de : en;
+            var files = new List<string>();
+            var folders = new List<string>();
+            string storage;
+            string program;
             try
             {
-                using (var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true))
+                storage = Path.TrimEndingDirectorySeparator(Path.GetFullPath(GetStoragePath()));
+                program = Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory));
+                if (deleteAllUserData)
                 {
-                    key?.DeleteValue("ApplyDesk", false);
+                    if (string.Equals(storage, Path.GetPathRoot(storage), StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(storage, program, StringComparison.OrdinalIgnoreCase)
+                        || IsInside(storage, program) || IsInside(program, storage))
+                        throw new IOException(Text("Unsafe storage location. No files were deleted.", "Unsicherer Speicherort. Keine Dateien wurden gelöscht."));
+                    RejectLinkedPath(storage);
+                    foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json" })
+                        foreach (string suffix in new[] { "", ".bak" })
+                            CollectCleanupEntry(Path.Combine(storage, name + suffix), false, files, folders);
+                    foreach (string name in new[] { "applications", "user-files" })
+                        CollectCleanupEntry(Path.Combine(storage, name), true, files, folders);
                 }
-            }
-            catch { }
-
-            // 2. REGISTRY-EINSTELLUNGEN LÖSCHEN
-            if (deleteAllUserData)
-            {
-                try
+                using var current = Process.GetCurrentProcess();
+                foreach (var other in Process.GetProcessesByName(current.ProcessName))
                 {
-                    using (var key = Registry.CurrentUser.OpenSubKey("Software", true))
-                    {
-                        key?.DeleteSubKeyTree("ApplyDesk", false);
-                    }
+                    using (other)
+                        if (other.Id != current.Id)
+                            throw new IOException(Text("Close other ApplyDesk instances before cleanup.", "Andere ApplyDesk-Instanzen vor dem Bereinigen schließen."));
                 }
-                catch { }
-            }
-
-            // 3. BATCH-SKRIPT VORBEREITEN
-            string commands = "@echo off\n" +
-                              "timeout /t 2 > nul\n" +
-                              "cd /d %temp%\n";
-
-            if (deleteAllUserData)
-            {
-                commands += $"rd /s /q \"{userDataPath}\"\n";
-            }
-
-            if (deleteAppFolder)
-            {
-                commands += $"rd /s /q \"{exePath}\"\n";
-            }
-
-            commands += $"del \"{batchFile}\"";
-
-            // 4. AUSFÜHRUNG & SHUTDOWN
-            try
-            {
-                File.WriteAllText(batchFile, commands);
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "cmd.exe",
-                    Arguments = $"/c \"{batchFile}\"",
-                    CreateNoWindow = true,
-                    WindowStyle = ProcessWindowStyle.Hidden
-                });
-
-                Application.Current.Shutdown();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message);
+                MessageBox.Show(ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
             }
+
+            string details = Text("Remove ApplyDesk autostart. The application will close.", "ApplyDesk-Autostart entfernen. Die Anwendung wird beendet.");
+            if (deleteAllUserData)
+                details += "\n\n" + Text("Permanently delete the three JSON files and their .bak backups, plus ALL contents of applications and user-files, if present, under:", "Die drei JSON-Dateien und ihre .bak-Sicherungen sowie ALLE Inhalte von applications und user-files, falls vorhanden, dauerhaft löschen unter:")
+                    + "\n" + storage + "\n" + Text("Other entries and the storage root remain. Registry settings will be removed. Back up your data first.", "Andere Einträge und der Speicherordner bleiben erhalten. Registry-Einstellungen werden entfernt. Daten vorher sichern.");
+            if (deleteAppFolder)
+                details += "\n\n" + Text("Program files are NOT deleted automatically. Explorer will open this folder for manual removal:", "Programmdateien werden NICHT automatisch gelöscht. Der Explorer öffnet diesen Ordner zur manuellen Entfernung:") + "\n" + program;
+            if (deleteAppFolder)
+                details += "\n\n" + Text("The current desktop shortcut is removed only if it points to this installation. Other shortcuts remain.", "Die Desktop-Verknüpfung wird nur entfernt, wenn sie auf diese Installation verweist. Andere Verknüpfungen bleiben erhalten.");
+            details += "\n\n" + Text("Old migration copies must be removed manually if desired.", "Alte Migrationskopien bei Bedarf manuell entfernen.");
+            if (MessageBox.Show(details, Langs.MsgConfirmDeleteTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                return false;
+
+            // From this point onward, close even on partial failure: do not autosave stale data.
+            if (Application.Current.MainWindow is MainWindow main)
+                main.SuppressSaveOnCleanup = deleteAllUserData;
+            try
+            {
+                foreach (string file in files)
+                {
+                    RejectLinkedPath(file);
+                    File.Delete(file);
+                }
+                foreach (string folder in folders)
+                {
+                    RejectLinkedPath(folder);
+                    Directory.Delete(folder, false);
+                }
+                using (var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true))
+                    key?.DeleteValue("ApplyDesk", false);
+                if (deleteAllUserData)
+                    Registry.CurrentUser.DeleteSubKeyTree(RegistryPath, false);
+                if (deleteAppFolder)
+                {
+                    try { ShortcutService.RemoveCurrentInstallationShortcut(); }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(Text("Desktop shortcut could not be removed. Remove it manually if appropriate.\n", "Desktop-Verknüpfung konnte nicht entfernt werden. Bei Bedarf manuell entfernen.\n") + ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                    try
+                    {
+                        Process.Start(new ProcessStartInfo(program) { UseShellExecute = true });
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(Text("Could not open the program folder. Open it manually:\n", "Programmordner konnte nicht geöffnet werden. Manuell öffnen:\n") + program + "\n" + ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                    // Brief pause before the caller shuts down; no success dialog is required.
+                    System.Threading.Thread.Sleep(500);
+                }
+                else
+                    MessageBox.Show(Text("Cleanup finished.", "Bereinigung abgeschlossen."), Langs.MsgInfo);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(Text("Cleanup stopped and may be partial. Inspect the remaining files before restarting.\n", "Bereinigung abgebrochen und möglicherweise unvollständig. Verbleibende Dateien vor dem Neustart prüfen.\n") + ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            return true;
+        }
+
+        private static void CollectCleanupEntry(string path, bool expectDirectory, List<string> files, List<string> folders)
+        {
+            FileAttributes attributes;
+            try { attributes = File.GetAttributes(path); }
+            catch (FileNotFoundException) { return; }
+            catch (DirectoryNotFoundException) { return; }
+            RejectLinkedPath(path);
+            bool directory = (attributes & FileAttributes.Directory) != 0;
+            if (directory != expectDirectory)
+                throw new IOException("Unexpected cleanup entry type: " + path);
+            if (!directory) { files.Add(path); return; }
+            foreach (string entry in Directory.GetFileSystemEntries(path))
+                CollectCleanupEntry(entry, (File.GetAttributes(entry) & FileAttributes.Directory) != 0, files, folders);
+            folders.Add(path); // Children first; never use recursive deletion.
         }
 
         public string GetStoragePath()
@@ -181,28 +258,79 @@ namespace ApplyDesk.Services
 
         public void MigrateData(string oldPath, string newPath)
         {
-            if (oldPath == newPath) return;
-            MoveDirectoryContents(oldPath, newPath);
-            SaveStoragePath(newPath);
+            string source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(oldPath));
+            string target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(newPath));
+            if (string.Equals(source, target, StringComparison.OrdinalIgnoreCase)) return;
+            if (IsInside(source, target) || IsInside(target, source))
+                throw new IOException("Storage folders must not contain one another.");
+            RejectLinkedPath(source);
+            RejectLinkedPath(target);
+            if (!Directory.Exists(source) || !Directory.Exists(target))
+                throw new IOException("Both storage folders must exist.");
+            if (Directory.GetFileSystemEntries(target).Length != 0)
+                throw new IOException("Choose an empty destination folder for migration.");
+            Load(); LoadSettings(); LoadCustomLinks();
+            // Retain the original and any partial destination on failure for manual recovery.
+            foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json" })
+                foreach (string suffix in new[] { "", ".bak" })
+                {
+                    string file = Path.Combine(source, name + suffix);
+                    if (File.Exists(file)) CopyVerified(file, Path.Combine(target, name + suffix));
+                }
+            foreach (string name in new[] { "applications", "user-files" })
+            {
+                string folder = Path.Combine(source, name);
+                if (Directory.Exists(folder)) CopyFolder(folder, Path.Combine(target, name));
+            }
+            foreach (string suffix in new[] { "", ".bak" })
+            {
+                string file = Path.Combine(target, "companies.json" + suffix);
+                if (!File.Exists(file)) continue;
+                var records = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))?.AsArray()
+                    ?? throw new IOException("Invalid company data: " + file);
+                foreach (var record in records)
+                    foreach (string property in new[] { "LastApplicationPath", "PhotoReference" })
+                    {
+                        string? path = record?[property]?.GetValue<string>();
+                        if (string.IsNullOrEmpty(path) || !Path.IsPathFullyQualified(path) || !IsInside(source, path)) continue;
+                        string replacement = Path.Combine(target, Path.GetRelativePath(source, path));
+                        if (File.Exists(replacement) && record != null) record[property] = replacement;
+                    }
+                File.WriteAllText(file, records.ToJsonString(_jsonOptions));
+            }
+            SaveStoragePath(target);
         }
 
-        private void MoveDirectoryContents(string sourceDir, string targetDir)
+        private static bool IsInside(string root, string path)
         {
-            if (!Directory.Exists(targetDir)) Directory.CreateDirectory(targetDir);
+            string relative = Path.GetRelativePath(root, path);
+            return relative != "." && relative != ".." && !Path.IsPathRooted(relative)
+                && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+        }
 
-            foreach (var file in Directory.GetFiles(sourceDir))
-            {
-                string targetFile = Path.Combine(targetDir, Path.GetFileName(file));
-                File.Copy(file, targetFile, true);
-                File.Delete(file);
-            }
+        private static void RejectLinkedPath(string path)
+        {
+            for (string? current = path; current != null; current = Path.GetDirectoryName(current))
+                if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Linked storage paths require manual migration: " + current);
+        }
 
-            foreach (var directory in Directory.GetDirectories(sourceDir))
-            {
-                string targetSubDir = Path.Combine(targetDir, Path.GetFileName(directory));
-                MoveDirectoryContents(directory, targetSubDir);
-                Directory.Delete(directory, true);
-            }
+        private static void CopyFolder(string source, string target)
+        {
+            RejectLinkedPath(source);
+            Directory.CreateDirectory(target);
+            foreach (string file in Directory.GetFiles(source)) CopyVerified(file, Path.Combine(target, Path.GetFileName(file)));
+            foreach (string folder in Directory.GetDirectories(source)) CopyFolder(folder, Path.Combine(target, Path.GetFileName(folder)));
+        }
+
+        private static void CopyVerified(string source, string target)
+        {
+            RejectLinkedPath(source);
+            File.Copy(source, target, false);
+            using var original = File.OpenRead(source);
+            using var copy = File.OpenRead(target);
+            if (!System.Security.Cryptography.SHA256.HashData(original).AsSpan().SequenceEqual(System.Security.Cryptography.SHA256.HashData(copy)))
+                throw new IOException("Copied file verification failed: " + source);
         }
 
         public void OpenOrSelectResume()
@@ -249,48 +377,28 @@ namespace ApplyDesk.Services
 
         public void SaveCustomLinks(List<SidebarLink> links)
         {
-            string path = Path.Combine(GetStoragePath(), "custom_links.json");
-            string json = JsonSerializer.Serialize(links, _jsonOptions);
-            File.WriteAllText(path, json);
+            WriteJson(Path.Combine(_basePath, "custom_links.json"), links);
         }
 
         public List<SidebarLink> LoadCustomLinks()
         {
-            string path = Path.Combine(GetStoragePath(), "custom_links.json");
-            if (!File.Exists(path)) return new List<SidebarLink>();
-            try
-            {
-                string json = File.ReadAllText(path);
-                return JsonSerializer.Deserialize<List<SidebarLink>>(json, _jsonOptions) ?? new List<SidebarLink>();
-            }
-            catch { return new List<SidebarLink>(); }
+            var links = ReadJson(Path.Combine(_basePath, "custom_links.json"), () => new List<SidebarLink>());
+            if (links.Exists(link => link is null || link.Name is null || link.Url is null))
+                throw new IOException("Invalid custom link record.");
+            return links;
         }
 
         public AppSettings LoadSettings()
         {
-            try
-            {
-                if (!File.Exists(_settingsPath)) return new AppSettings();
-                string json = File.ReadAllText(_settingsPath);
-                return JsonSerializer.Deserialize<AppSettings>(json, _jsonOptions) ?? new AppSettings();
-            }
-            catch
-            {
-                return new AppSettings();
-            }
+            var settings = ReadJson(_settingsPath, () => new AppSettings());
+            if (string.IsNullOrWhiteSpace(settings.Language)) throw new IOException("Invalid language setting.");
+            _ = new System.Globalization.CultureInfo(settings.Language);
+            return settings;
         }
 
         public void SaveSettings(AppSettings settings)
         {
-            try
-            {
-                string json = JsonSerializer.Serialize(settings, _jsonOptions);
-                File.WriteAllText(_settingsPath, json);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine("Fehler beim Speichern der Settings: " + ex.Message);
-            }
+            WriteJson(_settingsPath, settings);
         }
     }
 }

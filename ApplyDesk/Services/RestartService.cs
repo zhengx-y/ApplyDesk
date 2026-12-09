@@ -7,7 +7,7 @@ namespace ApplyDesk.Services
     public static class RestartService
     {
         // Methode auf public setzen
-        public static void RestartApplication()
+        public static bool RestartApplication()
         {
             try
             {
@@ -16,21 +16,24 @@ namespace ApplyDesk.Services
 
                 if (!string.IsNullOrEmpty(exePath))
                 {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                     {
                         FileName = exePath,
                         UseShellExecute = true
                     });
+                    if (process == null) throw new InvalidOperationException("Unable to start ApplyDesk.");
                     Environment.Exit(0);
+                    return true;
                 }
                 else
                 {
-                    Application.Current.Shutdown();
+                    throw new InvalidOperationException("Unable to determine the executable path.");
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                Environment.Exit(0);
+                MessageBox.Show(ex.Message);
+                return false;
             }
         }
     }
