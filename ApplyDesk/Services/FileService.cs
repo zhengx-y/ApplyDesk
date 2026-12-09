@@ -151,8 +151,10 @@ namespace ApplyDesk.Services
                 details += "\n\n" + Text("Permanently delete the three JSON files and their .bak backups, plus ALL contents of applications and user-files, if present, under:", "Die drei JSON-Dateien und ihre .bak-Sicherungen sowie ALLE Inhalte von applications und user-files, falls vorhanden, dauerhaft löschen unter:")
                     + "\n" + storage + "\n" + Text("Other entries and the storage root remain. Registry settings will be removed. Back up your data first.", "Andere Einträge und der Speicherordner bleiben erhalten. Registry-Einstellungen werden entfernt. Daten vorher sichern.");
             if (deleteAppFolder)
-                details += "\n\n" + Text("Program files are NOT deleted automatically. After closing, inspect and manually remove the distribution files if desired:", "Programmdateien werden NICHT automatisch gelöscht. Nach dem Beenden die Distributionsdateien prüfen und bei Bedarf manuell entfernen:") + "\n" + program;
-            details += "\n\n" + Text("Desktop shortcuts and old migration copies must be removed manually if desired.", "Desktop-Verknüpfungen und alte Migrationskopien bei Bedarf manuell entfernen.");
+                details += "\n\n" + Text("Program files are NOT deleted automatically. Explorer will open this folder for manual removal:", "Programmdateien werden NICHT automatisch gelöscht. Der Explorer öffnet diesen Ordner zur manuellen Entfernung:") + "\n" + program;
+            if (deleteAppFolder)
+                details += "\n\n" + Text("The current desktop shortcut is removed only if it points to this installation. Other shortcuts remain.", "Die Desktop-Verknüpfung wird nur entfernt, wenn sie auf diese Installation verweist. Andere Verknüpfungen bleiben erhalten.");
+            details += "\n\n" + Text("Old migration copies must be removed manually if desired.", "Alte Migrationskopien bei Bedarf manuell entfernen.");
             if (MessageBox.Show(details, Langs.MsgConfirmDeleteTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                 return false;
 
@@ -175,7 +177,26 @@ namespace ApplyDesk.Services
                     key?.DeleteValue("ApplyDesk", false);
                 if (deleteAllUserData)
                     Registry.CurrentUser.DeleteSubKeyTree(RegistryPath, false);
-                MessageBox.Show(Text("Cleanup finished. Program files and shortcuts can be removed manually.", "Bereinigung abgeschlossen. Programmdateien und Verknüpfungen können manuell entfernt werden."), Langs.MsgInfo);
+                if (deleteAppFolder)
+                {
+                    try { ShortcutService.RemoveCurrentInstallationShortcut(); }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(Text("Desktop shortcut could not be removed. Remove it manually if appropriate.\n", "Desktop-Verknüpfung konnte nicht entfernt werden. Bei Bedarf manuell entfernen.\n") + ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                    try
+                    {
+                        Process.Start(new ProcessStartInfo(program) { UseShellExecute = true });
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(Text("Could not open the program folder. Open it manually:\n", "Programmordner konnte nicht geöffnet werden. Manuell öffnen:\n") + program + "\n" + ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                    // Brief pause before the caller shuts down; no success dialog is required.
+                    System.Threading.Thread.Sleep(500);
+                }
+                else
+                    MessageBox.Show(Text("Cleanup finished.", "Bereinigung abgeschlossen."), Langs.MsgInfo);
             }
             catch (Exception ex)
             {
