@@ -48,13 +48,33 @@ namespace ApplyDesk.Services
             }
         }
 
+        private static string BackupPath(string path) => Path.Combine(
+            Path.GetDirectoryName(path)!, "backups", Path.GetFileName(path) + ".bak");
+
+        private static void PrepareBackup(string path)
+        {
+            string backup = BackupPath(path);
+            string folder = Path.GetDirectoryName(backup)!;
+            Directory.CreateDirectory(folder);
+            RejectLinkedPath(folder);
+            if (File.Exists(backup)) RejectLinkedPath(backup);
+            string legacy = path + ".bak";
+            if (File.Exists(legacy) && !File.Exists(backup))
+            {
+                RejectLinkedPath(legacy);
+                File.Move(legacy, backup);
+            }
+        }
+
         private T ReadJson<T>(string path, Func<T> missing) where T : class
         {
+            // Move existing backups even when the primary data is unchanged.
+            if (File.Exists(path + ".bak")) PrepareBackup(path);
             string json;
             try { json = File.ReadAllText(path); }
             catch (FileNotFoundException)
             {
-                if (File.Exists(path + ".bak"))
+                if (File.Exists(BackupPath(path)) || File.Exists(path + ".bak"))
                     throw new IOException("Primary data file is missing; a recovery backup exists: " + path);
                 return missing();
             }
@@ -79,7 +99,11 @@ namespace ApplyDesk.Services
                     stream.Write(bytes, 0, bytes.Length);
                     stream.Flush(true);
                 }
-                if (File.Exists(path)) File.Replace(temp, path, path + ".bak");
+                if (File.Exists(path))
+                {
+                    PrepareBackup(path);
+                    File.Replace(temp, path, BackupPath(path));
+                }
                 else File.Move(temp, path);
             }
             finally { if (File.Exists(temp)) File.Delete(temp); }
@@ -129,6 +153,8 @@ namespace ApplyDesk.Services
                     foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json" })
                         foreach (string suffix in new[] { "", ".bak" })
                             CollectCleanupEntry(Path.Combine(storage, name + suffix), false, files, folders);
+                    foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json" })
+                        CollectCleanupEntry(BackupPath(Path.Combine(storage, name)), false, files, folders);
                     foreach (string name in new[] { "applications", "user-files" })
                         CollectCleanupEntry(Path.Combine(storage, name), true, files, folders);
                 }
@@ -148,7 +174,7 @@ namespace ApplyDesk.Services
 
             string details = Text("Remove ApplyDesk autostart. The application will close.", "ApplyDesk-Autostart entfernen. Die Anwendung wird beendet.");
             if (deleteAllUserData)
-                details += "\n\n" + Text("Permanently delete the three JSON files and their .bak backups, plus ALL contents of applications and user-files, if present, under:", "Die drei JSON-Dateien und ihre .bak-Sicherungen sowie ALLE Inhalte von applications und user-files, falls vorhanden, dauerhaft löschen unter:")
+                details += "\n\n" + Text("Permanently delete the three JSON files and their .bak backups (including backups/), plus ALL contents of applications and user-files, if present, under:", "Die drei JSON-Dateien und ihre .bak-Sicherungen (auch in backups/) sowie ALLE Inhalte von applications und user-files, falls vorhanden, dauerhaft löschen unter:")
                     + "\n" + storage + "\n" + Text("Other entries and the storage root remain. Registry settings will be removed. Back up your data first.", "Andere Einträge und der Speicherordner bleiben erhalten. Registry-Einstellungen werden entfernt. Daten vorher sichern.");
             if (deleteAppFolder)
                 details += "\n\n" + Text("Program files are NOT deleted automatically. Explorer will open this folder for manual removal:", "Programmdateien werden NICHT automatisch gelöscht. Der Explorer öffnet diesen Ordner zur manuellen Entfernung:") + "\n" + program;
@@ -277,14 +303,23 @@ namespace ApplyDesk.Services
                     string file = Path.Combine(source, name + suffix);
                     if (File.Exists(file)) CopyVerified(file, Path.Combine(target, name + suffix));
                 }
+            foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json" })
+            {
+                string backup = BackupPath(Path.Combine(source, name));
+                if (File.Exists(backup))
+                {
+                    string destination = BackupPath(Path.Combine(target, name));
+                    Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                    CopyVerified(backup, destination);
+                }
+            }
             foreach (string name in new[] { "applications", "user-files" })
             {
                 string folder = Path.Combine(source, name);
                 if (Directory.Exists(folder)) CopyFolder(folder, Path.Combine(target, name));
             }
-            foreach (string suffix in new[] { "", ".bak" })
+            foreach (string file in new[] { Path.Combine(target, "companies.json"), Path.Combine(target, "companies.json.bak"), BackupPath(Path.Combine(target, "companies.json")) })
             {
-                string file = Path.Combine(target, "companies.json" + suffix);
                 if (!File.Exists(file)) continue;
                 var records = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))?.AsArray()
                     ?? throw new IOException("Invalid company data: " + file);
