@@ -286,7 +286,7 @@
     <value>Alle Benutzerdaten löschen (Firmen, Notizen, Registry)</value>
   </data>
   <data name="CheckDeleteAppFolder" xml:space="preserve">
-    <value>Komplette App entfernen (Programmordner löschen)</value>
+    <value>App-Entfernung vorbereiten (Programmdateien manuell löschen)</value>
   </data>
   <data name="BtnStartCleanup" xml:space="preserve">
     <value>Cleanup starten</value>

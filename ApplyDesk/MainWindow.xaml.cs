@@ -298,7 +298,9 @@ namespace ApplyDesk
             };
         }
 
-        protected override void OnClosing(System.ComponentModel.CancelEventArgs e) { SaveAllData(); base.OnClosing(e); }
+        internal bool SuppressSaveOnCleanup { get; set; }
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e) { if (!SuppressSaveOnCleanup) SaveAllData(); base.OnClosing(e); }
         #endregion
     }
 }

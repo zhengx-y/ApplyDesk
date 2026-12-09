@@ -134,14 +134,8 @@ namespace ApplyDesk.Views
 
             if (!delUserData && !delApp) return;
 
-            // Neuer Key: MsgCleanupConfirm
-            var result = MessageBox.Show(Langs.MsgCleanupConfirm, Langs.MsgConfirmDeleteTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning);
-
-            if (result == MessageBoxResult.Yes)
-            {
-                new FileService().FullCleanup(delUserData, delApp, PathTextBox.Text);
+            if (new FileService().FullCleanup(delUserData, delApp))
                 Application.Current.Shutdown();
-            }
         }
 
         private void CreateShortcut_Click(object sender, RoutedEventArgs e)

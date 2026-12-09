@@ -106,70 +106,98 @@ namespace ApplyDesk.Services
             }
         }
 
-        public void FullCleanup(bool deleteAllUserData, bool deleteAppFolder, string currentPath)
+        // Never execute shell commands or recursively remove the configured storage root.
+        public bool FullCleanup(bool deleteAllUserData, bool deleteAppFolder)
         {
-            string userDataPath = (!string.IsNullOrEmpty(currentPath) ? currentPath : GetStoragePath()).TrimEnd('\\');
-            string exePath = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
-            string batchFile = Path.Combine(Path.GetTempPath(), "cleanup_applydesk.bat");
-
-            // 1. AUTOSTART ENTFERNEN
+            bool german = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
+            string Text(string en, string de) => german ? de : en;
+            var files = new List<string>();
+            var folders = new List<string>();
+            string storage;
+            string program;
             try
             {
-                using (var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true))
+                storage = Path.TrimEndingDirectorySeparator(Path.GetFullPath(GetStoragePath()));
+                program = Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory));
+                if (deleteAllUserData)
                 {
-                    key?.DeleteValue("ApplyDesk", false);
+                    if (string.Equals(storage, Path.GetPathRoot(storage), StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(storage, program, StringComparison.OrdinalIgnoreCase)
+                        || IsInside(storage, program) || IsInside(program, storage))
+                        throw new IOException(Text("Unsafe storage location. No files were deleted.", "Unsicherer Speicherort. Keine Dateien wurden gelöscht."));
+                    RejectLinkedPath(storage);
+                    foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json" })
+                        foreach (string suffix in new[] { "", ".bak" })
+                            CollectCleanupEntry(Path.Combine(storage, name + suffix), false, files, folders);
+                    foreach (string name in new[] { "applications", "user-files" })
+                        CollectCleanupEntry(Path.Combine(storage, name), true, files, folders);
                 }
-            }
-            catch { }
-
-            // 2. REGISTRY-EINSTELLUNGEN LÖSCHEN
-            if (deleteAllUserData)
-            {
-                try
+                using var current = Process.GetCurrentProcess();
+                foreach (var other in Process.GetProcessesByName(current.ProcessName))
                 {
-                    using (var key = Registry.CurrentUser.OpenSubKey("Software", true))
-                    {
-                        key?.DeleteSubKeyTree("ApplyDesk", false);
-                    }
+                    using (other)
+                        if (other.Id != current.Id)
+                            throw new IOException(Text("Close other ApplyDesk instances before cleanup.", "Andere ApplyDesk-Instanzen vor dem Bereinigen schließen."));
                 }
-                catch { }
-            }
-
-            // 3. BATCH-SKRIPT VORBEREITEN
-            string commands = "@echo off\n" +
-                              "timeout /t 2 > nul\n" +
-                              "cd /d %temp%\n";
-
-            if (deleteAllUserData)
-            {
-                commands += $"rd /s /q \"{userDataPath}\"\n";
-            }
-
-            if (deleteAppFolder)
-            {
-                commands += $"rd /s /q \"{exePath}\"\n";
-            }
-
-            commands += $"del \"{batchFile}\"";
-
-            // 4. AUSFÜHRUNG & SHUTDOWN
-            try
-            {
-                File.WriteAllText(batchFile, commands);
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "cmd.exe",
-                    Arguments = $"/c \"{batchFile}\"",
-                    CreateNoWindow = true,
-                    WindowStyle = ProcessWindowStyle.Hidden
-                });
-
-                Application.Current.Shutdown();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message);
+                MessageBox.Show(ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
             }
+
+            string details = Text("Remove ApplyDesk autostart. The application will close.", "ApplyDesk-Autostart entfernen. Die Anwendung wird beendet.");
+            if (deleteAllUserData)
+                details += "\n\n" + Text("Permanently delete the three JSON files and their .bak backups, plus ALL contents of applications and user-files, if present, under:", "Die drei JSON-Dateien und ihre .bak-Sicherungen sowie ALLE Inhalte von applications und user-files, falls vorhanden, dauerhaft löschen unter:")
+                    + "\n" + storage + "\n" + Text("Other entries and the storage root remain. Registry settings will be removed. Back up your data first.", "Andere Einträge und der Speicherordner bleiben erhalten. Registry-Einstellungen werden entfernt. Daten vorher sichern.");
+            if (deleteAppFolder)
+                details += "\n\n" + Text("Program files are NOT deleted automatically. After closing, inspect and manually remove the distribution files if desired:", "Programmdateien werden NICHT automatisch gelöscht. Nach dem Beenden die Distributionsdateien prüfen und bei Bedarf manuell entfernen:") + "\n" + program;
+            details += "\n\n" + Text("Desktop shortcuts and old migration copies must be removed manually if desired.", "Desktop-Verknüpfungen und alte Migrationskopien bei Bedarf manuell entfernen.");
+            if (MessageBox.Show(details, Langs.MsgConfirmDeleteTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                return false;
+
+            // From this point onward, close even on partial failure: do not autosave stale data.
+            if (Application.Current.MainWindow is MainWindow main)
+                main.SuppressSaveOnCleanup = deleteAllUserData;
+            try
+            {
+                foreach (string file in files)
+                {
+                    RejectLinkedPath(file);
+                    File.Delete(file);
+                }
+                foreach (string folder in folders)
+                {
+                    RejectLinkedPath(folder);
+                    Directory.Delete(folder, false);
+                }
+                using (var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true))
+                    key?.DeleteValue("ApplyDesk", false);
+                if (deleteAllUserData)
+                    Registry.CurrentUser.DeleteSubKeyTree(RegistryPath, false);
+                MessageBox.Show(Text("Cleanup finished. Program files and shortcuts can be removed manually.", "Bereinigung abgeschlossen. Programmdateien und Verknüpfungen können manuell entfernt werden."), Langs.MsgInfo);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(Text("Cleanup stopped and may be partial. Inspect the remaining files before restarting.\n", "Bereinigung abgebrochen und möglicherweise unvollständig. Verbleibende Dateien vor dem Neustart prüfen.\n") + ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            return true;
+        }
+
+        private static void CollectCleanupEntry(string path, bool expectDirectory, List<string> files, List<string> folders)
+        {
+            FileAttributes attributes;
+            try { attributes = File.GetAttributes(path); }
+            catch (FileNotFoundException) { return; }
+            catch (DirectoryNotFoundException) { return; }
+            RejectLinkedPath(path);
+            bool directory = (attributes & FileAttributes.Directory) != 0;
+            if (directory != expectDirectory)
+                throw new IOException("Unexpected cleanup entry type: " + path);
+            if (!directory) { files.Add(path); return; }
+            foreach (string entry in Directory.GetFileSystemEntries(path))
+                CollectCleanupEntry(entry, (File.GetAttributes(entry) & FileAttributes.Directory) != 0, files, folders);
+            folders.Add(path); // Children first; never use recursive deletion.
         }
 
         public string GetStoragePath()
