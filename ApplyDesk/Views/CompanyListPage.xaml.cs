@@ -3,12 +3,16 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Data;
 
 namespace ApplyDesk.Views
 {
     public partial class CompanyListPage : Page
     {
         private readonly ObservableCollection<Company> _allCompanies;
+        private readonly ListCollectionView _companyView;
+        private string _searchQuery = string.Empty;
+        private bool _refreshingSearch;
 
         public Company? SelectedCompany => CompanyListBox.SelectedItem as Company;
 
@@ -17,8 +21,40 @@ namespace ApplyDesk.Views
             InitializeComponent();
             _allCompanies = companies;
 
-            // Bindung der ListBox an die Datenquelle
-            CompanyListBox.ItemsSource = _allCompanies;
+            // A private view filters the display without changing the saved collection.
+            _companyView = new ListCollectionView(_allCompanies);
+            _companyView.Filter = item => item is Company company && MatchesSearch(company);
+            CompanyListBox.ItemsSource = _companyView;
+            CompanySearchBox.TextChanged += CompanySearchBox_TextChanged;
+        }
+
+        private bool MatchesSearch(Company company) =>
+            _searchQuery.Length == 0 ||
+            (company.Name?.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase) ?? false);
+
+        private void CompanySearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            _searchQuery = CompanySearchBox.Text.Trim();
+            _refreshingSearch = true;
+            try
+            {
+                // Bulk actions must not affect companies hidden by the search.
+                foreach (var company in _allCompanies)
+                    if (company.IsSelectedForAction && !MatchesSearch(company))
+                        company.IsSelectedForAction = false;
+
+                _companyView.Refresh();
+            }
+            finally { _refreshingSearch = false; }
+
+            if (Application.Current.MainWindow is MainWindow main)
+                main.RefreshMultiSelectVisibility();
+        }
+
+        private void ClearCompanySearch_Click(object sender, RoutedEventArgs e)
+        {
+            CompanySearchBox.Clear();
+            CompanySearchBox.Focus();
         }
 
         /// <summary>
@@ -43,7 +79,7 @@ namespace ApplyDesk.Views
         private void StatusComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             // Triggert nur bei Benutzerinteraktion
-            if (e.AddedItems.Count > 0 && e.RemovedItems.Count > 0)
+            if (!_refreshingSearch && e.AddedItems.Count > 0 && e.RemovedItems.Count > 0)
             {
                 if (Application.Current.MainWindow is MainWindow main)
                 {

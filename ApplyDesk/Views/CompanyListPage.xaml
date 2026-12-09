@@ -28,7 +28,33 @@
     </Page.Resources>
 
     <Grid Background="{StaticResource BackgroundBrush}">
-        <ListBox x:Name="CompanyListBox"
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid Margin="25,15,25,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Label Content="{x:Static lang:Langs.LblCompanySearch}" Target="{Binding ElementName=CompanySearchBox}"
+                   VerticalAlignment="Center" Foreground="{StaticResource TextBrush}"/>
+            <TextBox x:Name="CompanySearchBox" Grid.Column="1" Margin="8,0" MinHeight="30"
+                     VerticalContentAlignment="Center" Padding="6,0" FontSize="14"/>
+            <Button Grid.Column="2" Content="{x:Static lang:Langs.BtnClearCompanySearch}"
+                    Click="ClearCompanySearch_Click" Padding="12,4"/>
+        </Grid>
+        <TextBlock Grid.Row="1" Margin="25,6,25,0" Foreground="{StaticResource TextBrush}">
+            <TextBlock.Text>
+                <MultiBinding StringFormat="{x:Static lang:Langs.LblCompanySearchCount}">
+                    <Binding ElementName="CompanyListBox" Path="Items.Count"/>
+                    <Binding ElementName="CompanyListBox" Path="ItemsSource.SourceCollection.Count"/>
+                </MultiBinding>
+            </TextBlock.Text>
+        </TextBlock>
+        <ListBox Grid.Row="2" x:Name="CompanyListBox"
                  Margin="15"
                  Background="Transparent"
                  BorderThickness="0"
@@ -139,5 +165,22 @@
                 </Style>
             </ListBox.ItemContainerStyle>
         </ListBox>
+        <TextBlock Grid.Row="2" Text="{x:Static lang:Langs.MsgNoCompanyMatches}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                   Foreground="{StaticResource TextBrush}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ElementName=CompanyListBox, Path=Items.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding ElementName=CompanySearchBox, Path=Text.Length}" Value="0">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
     </Grid>
 </Page>
