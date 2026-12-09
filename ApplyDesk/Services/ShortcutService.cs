@@ -110,6 +110,42 @@ namespace ApplyDesk.Services
             }
         }
 
+        // Only remove the known current-user shortcut when its target matches this process.
+        internal static void RemoveCurrentInstallationShortcut()
+        {
+            string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            string? executable = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(desktop) || string.IsNullOrWhiteSpace(executable)) return;
+            string location = Path.Combine(desktop, "ApplyDesk.lnk");
+            if (!File.Exists(location)) return;
+            if ((File.GetAttributes(location) & FileAttributes.ReparsePoint) != 0) return;
+
+            object? shell = null;
+            object? shortcut = null;
+            bool matches = false;
+            try
+            {
+                Type shellType = Type.GetTypeFromProgID("WScript.Shell")
+                    ?? throw new InvalidOperationException("WScript.Shell is unavailable.");
+                shell = Activator.CreateInstance(shellType)
+                    ?? throw new InvalidOperationException("Cannot open WScript.Shell.");
+                shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod,
+                    null, shell, new object[] { location })
+                    ?? throw new InvalidOperationException("Cannot inspect desktop shortcut.");
+                string? target = shortcut.GetType().InvokeMember("TargetPath", BindingFlags.GetProperty,
+                    null, shortcut, null) as string;
+                matches = !string.IsNullOrWhiteSpace(target) && Path.IsPathFullyQualified(target)
+                    && string.Equals(Path.GetFullPath(target), Path.GetFullPath(executable),
+                        StringComparison.OrdinalIgnoreCase);
+            }
+            finally
+            {
+                ReleaseComObject(shortcut);
+                ReleaseComObject(shell);
+            }
+            if (matches) File.Delete(location);
+        }
+
         private static void SetComProperty(
             Type type, object instance, string property, object value)
         {
