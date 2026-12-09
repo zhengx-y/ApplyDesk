@@ -236,14 +236,7 @@ namespace ApplyDesk
 
         private void NavigateBack_Click(object sender, RoutedEventArgs e)
         {
-            // 1. Daten aus der Detailseite (CompanyElement) sichern
-            if (MainFrame.Content is CompanyElement detailPage)
-            {
-                detailPage.SyncNotizenToModel();
-            }
-
-            // 2. Speichern (schreibt alles in die Datei)
-            _fileService.Save(Companies);
+            if (!SaveAllData()) return;
 
             // 3. Sortierung neu berechnen (jetzt steht die geänderte Firma oben)
             ApplySorting();
@@ -300,7 +293,12 @@ namespace ApplyDesk
 
         internal bool SuppressSaveOnCleanup { get; set; }
 
-        protected override void OnClosing(System.ComponentModel.CancelEventArgs e) { if (!SuppressSaveOnCleanup) SaveAllData(); base.OnClosing(e); }
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            base.OnClosing(e);
+            if (!e.Cancel && !SuppressSaveOnCleanup && !SaveAllData())
+                e.Cancel = true;
+        }
         #endregion
     }
 }

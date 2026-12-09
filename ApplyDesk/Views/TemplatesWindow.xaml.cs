@@ -98,13 +98,19 @@ namespace ApplyDesk.Views
                 string targetFolder = Path.Combine(appDataPath, "applications");
                 Directory.CreateDirectory(targetFolder);
 
-                string companyName = _company.Name!;
+                string companyName = string.IsNullOrWhiteSpace(_company.Name) ? "Company" : _company.Name;
                 foreach (char c in Path.GetInvalidFileNameChars()) companyName = companyName.Replace(c, '_');
 
                 string newFileName = $"{companyName}_{Langs.TextApplication}_{DateTime.Now:yyyyMMdd_HHmm}.docx";
                 string targetPath = Path.Combine(targetFolder, newFileName);
 
-                File.Copy(sourceFile, targetPath, true);
+                int suffix = 2;
+                while (File.Exists(targetPath))
+                {
+                    targetPath = Path.Combine(targetFolder,
+                        $"{Path.GetFileNameWithoutExtension(newFileName)}_{suffix++}.docx");
+                }
+                File.Copy(sourceFile, targetPath, false);
 
                 if (_company != null)
                 {
