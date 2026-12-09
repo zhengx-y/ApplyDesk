@@ -49,7 +49,8 @@ namespace ApplyDesk.Views
 
             if (ComboLanguage.SelectedItem is ComboBoxItem selectedItem)
             {
-                string cultureCode = selectedItem.Tag.ToString();
+                string? cultureCode = selectedItem.Tag?.ToString();
+                if (string.IsNullOrEmpty(cultureCode)) return;
                 var service = new FileService();
                 var settings = service.LoadSettings();
 

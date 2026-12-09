@@ -11,7 +11,7 @@ namespace ApplyDesk.Services
         {
             try
             {
-                string exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
+                string? exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
                 if (string.IsNullOrEmpty(exePath)) exePath = Environment.ProcessPath;
 
                 if (!string.IsNullOrEmpty(exePath))

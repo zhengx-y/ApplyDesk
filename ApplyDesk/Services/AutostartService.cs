@@ -1,6 +1,5 @@
 ﻿using Microsoft.Win32;
 using System;
-using System.Diagnostics;
 
 namespace ApplyDesk.Services
 {
@@ -13,21 +12,28 @@ namespace ApplyDesk.Services
         {
             try
             {
-                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, true))
+                using (RegistryKey? key = enable
+                    ? Registry.CurrentUser.CreateSubKey(RunKey)
+                    : Registry.CurrentUser.OpenSubKey(RunKey, true))
                 {
+                    if (key == null)
+                    {
+                        if (enable) throw new InvalidOperationException("Unable to open the autostart registry key.");
+                        return;
+                    }
+
                     if (enable)
                     {
                         // Pfad zur aktuellen .exe holen
-                        string exePath = Process.GetCurrentProcess().MainModule.FileName;
+                        string? exePath = Environment.ProcessPath;
+                        if (string.IsNullOrEmpty(exePath))
+                            throw new InvalidOperationException("Unable to determine the executable path.");
                         key.SetValue(AppName, $"\"{exePath}\"");
                     }
                     else
                     {
                         // Eintrag entfernen, falls vorhanden
-                        if (key.GetValue(AppName) != null)
-                        {
-                            key.DeleteValue(AppName);
-                        }
+                        key.DeleteValue(AppName, false);
                     }
                 }
             }
@@ -39,9 +45,9 @@ namespace ApplyDesk.Services
 
         public bool IsAutostartEnabled()
         {
-            using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, false))
+            using (RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKey, false))
             {
-                return key.GetValue(AppName) != null;
+                return key?.GetValue(AppName) != null;
             }
         }
     }

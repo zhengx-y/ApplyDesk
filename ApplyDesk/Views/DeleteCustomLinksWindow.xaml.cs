@@ -31,9 +31,9 @@ namespace ApplyDesk.Views
                 if (container != null)
                 {
                     var checkBox = FindVisualChild<CheckBox>(container);
-                    if (checkBox != null && checkBox.IsChecked == true)
+                    if (checkBox != null && checkBox.IsChecked == true && item is SidebarLink link)
                     {
-                        toDelete.Add(item as SidebarLink);
+                        toDelete.Add(link);
                     }
                 }
             }
@@ -64,7 +64,7 @@ namespace ApplyDesk.Views
 
         private void Cancel_Click(object sender, RoutedEventArgs e) => this.Close();
 
-        private T FindVisualChild<T>(DependencyObject obj) where T : DependencyObject
+        private T? FindVisualChild<T>(DependencyObject obj) where T : DependencyObject
         {
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(obj); i++)
             {

@@ -146,9 +146,9 @@ namespace ApplyDesk.Services
 
         public string GetStoragePath()
         {
-            using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RegistryPath))
+            using (RegistryKey? key = Registry.CurrentUser.OpenSubKey(RegistryPath))
             {
-                string savedPath = key?.GetValue(PathValueName) as string;
+                string? savedPath = key?.GetValue(PathValueName) as string;
                 if (!string.IsNullOrEmpty(savedPath)) return savedPath;
             }
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ApplyDesk");
@@ -174,7 +174,9 @@ namespace ApplyDesk.Services
                 FileName = Langs.BtnChooseFolder // "Ordner auswählen" Ersatz
             };
 
-            return (dialog.ShowDialog() == true) ? Path.GetDirectoryName(dialog.FileName) : currentPath;
+            return (dialog.ShowDialog() == true)
+                ? Path.GetDirectoryName(dialog.FileName) ?? currentPath
+                : currentPath;
         }
 
         public void MigrateData(string oldPath, string newPath)
