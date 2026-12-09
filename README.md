@@ -1,8 +1,8 @@
-# Lehrstellensuchassistenz (Apprenticeship Search Assistant)
+# ApplyDesk
 
 > **"You don’t need more motivation. You need less friction."** – *Atomic Habits*
 
-Lehrstellensuchassistenz is a specialized Windows desktop application designed to support youth, adults, and school leavers during their career integration process. Created to act as a centralized hub for apprenticeship hunting, this tool minimizes the daily friction of managing applications by organizing company data, custom notes, and application statuses in one automated space.
+ApplyDesk is a specialized Windows desktop application designed to support youth, adults, and school leavers during their career integration process. Created to act as a centralized hub for job and apprenticeship applications, this tool minimizes the daily friction of managing applications by organizing company data, custom notes, and application statuses in one automated space.
 
 ---
 
@@ -56,7 +56,7 @@ Lehrstellensuchassistenz is a specialized Windows desktop application designed t
 * Fully internationalized the naming conventions and code architecture to English.
 * Added full multi-selection checkboxes allowing quick batch adjustments.
 
-### Logs 16 to 19: Localization & File Logic Polish (v3.1.1 - Current)
+### Logs 16 to 19: Localization & File Logic Polish (v3.1.1 - Historical)
 * Migrated all user-facing hardcoded strings into `.resx` resource packs for native **English** and **German** execution.
 * Resolved layout sizing conflicts inside dropdown components and fixed formatting rules regarding automated document duplicate handlers.
 * **File Name Preservation:** Optimized the CV file handler utility to extract and use the selected document's original file name dynamically rather than overwriting it with a generic placeholder prefix.
@@ -67,3 +67,7 @@ Lehrstellensuchassistenz is a specialized Windows desktop application designed t
 
 * [ ] Re-architect the desktop client into a modern web-based utility.
 * [ ] Direct integration with local public employment engines (AMS API systems).
+
+## Rebranding (proposed v4.0.0)
+
+English is the default for new users; German remains available. On first launch, legacy data is copied into `%APPDATA%/ApplyDesk`, including known files from a configured custom location. Original data is retained. Close the old application before migration. Existing destination data or conflicting files require manual resolution. Recreate the desktop shortcut from Settings if needed. The web version and encryption are deferred.
