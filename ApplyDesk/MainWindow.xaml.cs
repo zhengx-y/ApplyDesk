@@ -228,7 +228,7 @@ namespace ApplyDesk
             ScaleChildren(SidebarGrid, factor);
         }
 
-        private bool IsUserTyping() => FocusManager.GetFocusedElement(this) is TextBox || FocusManager.GetFocusedElement(this) is RichTextBox;
+        private bool IsUserTyping() => Keyboard.FocusedElement is TextBox || Keyboard.FocusedElement is RichTextBox;
 
         private void Quicklink_Click(object sender, RoutedEventArgs e) { if (sender is Button btn && btn.Tag is string url) BrowserService.OpenUrl(url); }
         private void Resume_Click(object sender, RoutedEventArgs e) => _fileService.OpenOrSelectResume();

@@ -420,4 +420,16 @@ Insgesamt:</value>
   <data name="MsgDone" xml:space="preserve">
     <value>Fertig!</value>
   </data>
+  <data name="LblCompanySearch" xml:space="preserve">
+    <value>Unternehmen suchen:</value>
+  </data>
+  <data name="BtnClearCompanySearch" xml:space="preserve">
+    <value>Leeren</value>
+  </data>
+  <data name="LblCompanySearchCount" xml:space="preserve">
+    <value>{0} von {1} Unternehmen</value>
+  </data>
+  <data name="MsgNoCompanyMatches" xml:space="preserve">
+    <value>Keine passenden Unternehmen</value>
+  </data>
 </root>

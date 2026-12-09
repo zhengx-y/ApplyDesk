@@ -938,5 +938,29 @@ namespace ApplyDesk.Resources.Languages {
                 return ResourceManager.GetString("WelcomeInfoTitle", resourceCulture);
             }
         }
+        public static string LblCompanySearch {
+            get {
+                return ResourceManager.GetString("LblCompanySearch", resourceCulture);
+            }
+        }
+
+        public static string BtnClearCompanySearch {
+            get {
+                return ResourceManager.GetString("BtnClearCompanySearch", resourceCulture);
+            }
+        }
+
+        public static string LblCompanySearchCount {
+            get {
+                return ResourceManager.GetString("LblCompanySearchCount", resourceCulture);
+            }
+        }
+
+        public static string MsgNoCompanyMatches {
+            get {
+                return ResourceManager.GetString("MsgNoCompanyMatches", resourceCulture);
+            }
+        }
+
     }
 }
