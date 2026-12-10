@@ -67,7 +67,7 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{x:Static lang:Langs.LblStatus}" FontSize="18" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" MaxWidth="280" MinWidth="120" Height="40" FontSize="16" 
+                <ComboBox Grid.Column="1" HorizontalAlignment="Left" Width="280" Height="40" FontSize="16" 
                           ItemsSource="{Binding Source={StaticResource StatusEnumValues}}"
                           SelectedItem="{Binding Status, UpdateSourceTrigger=PropertyChanged}"
                           Background="{DynamicResource InputBrush}"
