@@ -8,7 +8,7 @@
         xmlns:conv="clr-namespace:ApplyDesk.Converters" 
         mc:Ignorable="d"
         Title="ApplyDesk"
-        Height="720" Width="1280"
+        Height="720" Width="1280" MinWidth="1045" MinHeight="615"
         PreviewKeyDown="Window_PreviewKeyDown"
         WindowState="Maximized"
         Foreground="{DynamicResource TextBrush}"

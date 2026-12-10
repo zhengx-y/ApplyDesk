@@ -42,6 +42,12 @@ namespace ApplyDesk.Views
             };
         }
 
+        private void StatusComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (sender is ComboBox combo && Application.Current.MainWindow is MainWindow main)
+                main.HandleStatusSelection(combo, e);
+        }
+
         public void LoadNotizen()
         {
             if (NotizenBox == null) return;

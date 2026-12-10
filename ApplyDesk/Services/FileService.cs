@@ -87,6 +87,7 @@ namespace ApplyDesk.Services
             // Validate existing data before replacing it, even after startup.
             if (path == _filePath) Load();
             else if (path == _settingsPath) LoadSettings();
+            else if (path == Path.Combine(_basePath, "application_history.json")) LoadApplicationHistory();
             else LoadCustomLinks();
             string json = JsonSerializer.Serialize(value, _jsonOptions);
             if (File.Exists(path) && File.ReadAllText(path) == json) return;
@@ -107,6 +108,29 @@ namespace ApplyDesk.Services
                 else File.Move(temp, path);
             }
             finally { if (File.Exists(temp)) File.Delete(temp); }
+        }
+
+        public List<ApplicationHistoryEntry> LoadApplicationHistory()
+        {
+            string path = Path.Combine(_basePath, "application_history.json");
+            var entries = ReadJson(path, () => new List<ApplicationHistoryEntry>());
+            var ids = new HashSet<Guid>();
+            foreach (var entry in entries)
+                if (entry is null || entry.Id == Guid.Empty || entry.CompanyId == Guid.Empty ||
+                    string.IsNullOrWhiteSpace(entry.CompanyName) || entry.SubmittedAt == default || !ids.Add(entry.Id))
+                    throw new IOException("Invalid application history record: " + path);
+            return entries;
+        }
+
+        public void SaveApplicationHistory(IEnumerable<ApplicationHistoryEntry> entries)
+        {
+            var records = new List<ApplicationHistoryEntry>(entries);
+            var ids = new HashSet<Guid>();
+            foreach (var entry in records)
+                if (entry is null || entry.Id == Guid.Empty || entry.CompanyId == Guid.Empty ||
+                    string.IsNullOrWhiteSpace(entry.CompanyName) || entry.SubmittedAt == default || !ids.Add(entry.Id))
+                    throw new IOException("Invalid application history record.");
+            WriteJson(Path.Combine(_basePath, "application_history.json"), records);
         }
 
         public List<Company> Load()
@@ -148,12 +172,12 @@ namespace ApplyDesk.Services
                     if (string.Equals(storage, Path.GetPathRoot(storage), StringComparison.OrdinalIgnoreCase)
                         || string.Equals(storage, program, StringComparison.OrdinalIgnoreCase)
                         || IsInside(storage, program) || IsInside(program, storage))
-                        throw new IOException(Text("Unsafe storage location. No files were deleted.", "Unsicherer Speicherort. Keine Dateien wurden gelöscht."));
+                        throw new IOException(Text("Unsafe storage location. No files were deleted.", "Unsicherer Speicherort. Keine Dateien wurden gelÃ¶scht."));
                     RejectLinkedPath(storage);
-                    foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json" })
+                    foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json", "application_history.json" })
                         foreach (string suffix in new[] { "", ".bak" })
                             CollectCleanupEntry(Path.Combine(storage, name + suffix), false, files, folders);
-                    foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json" })
+                    foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json", "application_history.json" })
                         CollectCleanupEntry(BackupPath(Path.Combine(storage, name)), false, files, folders);
                     foreach (string name in new[] { "applications", "user-files" })
                         CollectCleanupEntry(Path.Combine(storage, name), true, files, folders);
@@ -163,7 +187,7 @@ namespace ApplyDesk.Services
                 {
                     using (other)
                         if (other.Id != current.Id)
-                            throw new IOException(Text("Close other ApplyDesk instances before cleanup.", "Andere ApplyDesk-Instanzen vor dem Bereinigen schließen."));
+                            throw new IOException(Text("Close other ApplyDesk instances before cleanup.", "Andere ApplyDesk-Instanzen vor dem Bereinigen schlieÃŸen."));
                 }
             }
             catch (Exception ex)
@@ -174,12 +198,12 @@ namespace ApplyDesk.Services
 
             string details = Text("Remove ApplyDesk autostart. The application will close.", "ApplyDesk-Autostart entfernen. Die Anwendung wird beendet.");
             if (deleteAllUserData)
-                details += "\n\n" + Text("Permanently delete the three JSON files and their .bak backups (including backups/), plus ALL contents of applications and user-files, if present, under:", "Die drei JSON-Dateien und ihre .bak-Sicherungen (auch in backups/) sowie ALLE Inhalte von applications und user-files, falls vorhanden, dauerhaft löschen unter:")
-                    + "\n" + storage + "\n" + Text("Other entries and the storage root remain. Registry settings will be removed. Back up your data first.", "Andere Einträge und der Speicherordner bleiben erhalten. Registry-Einstellungen werden entfernt. Daten vorher sichern.");
+                details += "\n\n" + Text("Permanently delete the four JSON files and their .bak backups (including backups/), plus ALL contents of applications and user-files, if present, under:", "Die vier JSON-Dateien und ihre .bak-Sicherungen (auch in backups/) sowie ALLE Inhalte von applications und user-files, falls vorhanden, dauerhaft lÃ¶schen unter:")
+                    + "\n" + storage + "\n" + Text("Other entries and the storage root remain. Registry settings will be removed. Back up your data first.", "Andere EintrÃ¤ge und der Speicherordner bleiben erhalten. Registry-Einstellungen werden entfernt. Daten vorher sichern.");
             if (deleteAppFolder)
-                details += "\n\n" + Text("Program files are NOT deleted automatically. Explorer will open this folder for manual removal:", "Programmdateien werden NICHT automatisch gelöscht. Der Explorer öffnet diesen Ordner zur manuellen Entfernung:") + "\n" + program;
+                details += "\n\n" + Text("Program files are NOT deleted automatically. Explorer will open this folder for manual removal:", "Programmdateien werden NICHT automatisch gelÃ¶scht. Der Explorer Ã¶ffnet diesen Ordner zur manuellen Entfernung:") + "\n" + program;
             if (deleteAppFolder)
-                details += "\n\n" + Text("The current desktop shortcut is removed only if it points to this installation. Other shortcuts remain.", "Die Desktop-Verknüpfung wird nur entfernt, wenn sie auf diese Installation verweist. Andere Verknüpfungen bleiben erhalten.");
+                details += "\n\n" + Text("The current desktop shortcut is removed only if it points to this installation. Other shortcuts remain.", "Die Desktop-VerknÃ¼pfung wird nur entfernt, wenn sie auf diese Installation verweist. Andere VerknÃ¼pfungen bleiben erhalten.");
             details += "\n\n" + Text("Old migration copies must be removed manually if desired.", "Alte Migrationskopien bei Bedarf manuell entfernen.");
             if (MessageBox.Show(details, Langs.MsgConfirmDeleteTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                 return false;
@@ -208,7 +232,7 @@ namespace ApplyDesk.Services
                     try { ShortcutService.RemoveCurrentInstallationShortcut(); }
                     catch (Exception ex)
                     {
-                        MessageBox.Show(Text("Desktop shortcut could not be removed. Remove it manually if appropriate.\n", "Desktop-Verknüpfung konnte nicht entfernt werden. Bei Bedarf manuell entfernen.\n") + ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Warning);
+                        MessageBox.Show(Text("Desktop shortcut could not be removed. Remove it manually if appropriate.\n", "Desktop-VerknÃ¼pfung konnte nicht entfernt werden. Bei Bedarf manuell entfernen.\n") + ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Warning);
                     }
                     try
                     {
@@ -216,7 +240,7 @@ namespace ApplyDesk.Services
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show(Text("Could not open the program folder. Open it manually:\n", "Programmordner konnte nicht geöffnet werden. Manuell öffnen:\n") + program + "\n" + ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Warning);
+                        MessageBox.Show(Text("Could not open the program folder. Open it manually:\n", "Programmordner konnte nicht geÃ¶ffnet werden. Manuell Ã¶ffnen:\n") + program + "\n" + ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Warning);
                     }
                     // Brief pause before the caller shuts down; no success dialog is required.
                     System.Threading.Thread.Sleep(500);
@@ -226,7 +250,7 @@ namespace ApplyDesk.Services
             }
             catch (Exception ex)
             {
-                MessageBox.Show(Text("Cleanup stopped and may be partial. Inspect the remaining files before restarting.\n", "Bereinigung abgebrochen und möglicherweise unvollständig. Verbleibende Dateien vor dem Neustart prüfen.\n") + ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Text("Cleanup stopped and may be partial. Inspect the remaining files before restarting.\n", "Bereinigung abgebrochen und mÃ¶glicherweise unvollstÃ¤ndig. Verbleibende Dateien vor dem Neustart prÃ¼fen.\n") + ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Error);
             }
             return true;
         }
@@ -274,7 +298,7 @@ namespace ApplyDesk.Services
                 ValidateNames = false,
                 CheckFileExists = false,
                 CheckPathExists = true,
-                FileName = Langs.BtnChooseFolder // "Ordner auswählen" Ersatz
+                FileName = Langs.BtnChooseFolder // "Ordner auswÃ¤hlen" Ersatz
             };
 
             return (dialog.ShowDialog() == true)
@@ -295,15 +319,15 @@ namespace ApplyDesk.Services
                 throw new IOException("Both storage folders must exist.");
             if (Directory.GetFileSystemEntries(target).Length != 0)
                 throw new IOException("Choose an empty destination folder for migration.");
-            Load(); LoadSettings(); LoadCustomLinks();
+            Load(); LoadSettings(); LoadCustomLinks(); LoadApplicationHistory();
             // Retain the original and any partial destination on failure for manual recovery.
-            foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json" })
+            foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json", "application_history.json" })
                 foreach (string suffix in new[] { "", ".bak" })
                 {
                     string file = Path.Combine(source, name + suffix);
                     if (File.Exists(file)) CopyVerified(file, Path.Combine(target, name + suffix));
                 }
-            foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json" })
+            foreach (string name in new[] { "companies.json", "settings.json", "custom_links.json", "application_history.json" })
             {
                 string backup = BackupPath(Path.Combine(source, name));
                 if (File.Exists(backup))
@@ -377,7 +401,7 @@ namespace ApplyDesk.Services
             }
             else
             {
-                // Nutzt Langs für Titel und Filter
+                // Nutzt Langs fÃ¼r Titel und Filter
                 var dialog = new OpenFileDialog { Title = Langs.BtnOpenResume, Filter = "PDF (*.pdf)|*.pdf" };
                 if (dialog.ShowDialog() == true)
                 {

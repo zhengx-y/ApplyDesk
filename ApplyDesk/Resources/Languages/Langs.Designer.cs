@@ -972,5 +972,17 @@ namespace ApplyDesk.Resources.Languages {
 
         public static string BtnSelectTemplatePreview => ResourceManager.GetString("BtnSelectTemplatePreview", resourceCulture);
         public static string BtnRemoveTemplatePreview => ResourceManager.GetString("BtnRemoveTemplatePreview", resourceCulture);
+        public static string HistoryPanelTitle => ResourceManager.GetString("HistoryPanelTitle", resourceCulture);
+        public static string HistoryToday => ResourceManager.GetString("HistoryToday", resourceCulture);
+        public static string HistoryAllTime => ResourceManager.GetString("HistoryAllTime", resourceCulture);
+        public static string HistoryBestDay => ResourceManager.GetString("HistoryBestDay", resourceCulture);
+        public static string HistoryDaily => ResourceManager.GetString("HistoryDaily", resourceCulture);
+        public static string HistoryEmpty => ResourceManager.GetString("HistoryEmpty", resourceCulture);
+        public static string HistoryConfirmRecord => ResourceManager.GetString("HistoryConfirmRecord", resourceCulture);
+        public static string HistoryRecordTitle => ResourceManager.GetString("HistoryRecordTitle", resourceCulture);
+        public static string HistoryUnnamedCompany => ResourceManager.GetString("HistoryUnnamedCompany", resourceCulture);
+        public static string HistoryDeleteRecord => ResourceManager.GetString("HistoryDeleteRecord", resourceCulture);
+        public static string HistoryConfirmDelete => ResourceManager.GetString("HistoryConfirmDelete", resourceCulture);
+        public static string HistoryRollbackFailed => ResourceManager.GetString("HistoryRollbackFailed", resourceCulture);
     }
 }

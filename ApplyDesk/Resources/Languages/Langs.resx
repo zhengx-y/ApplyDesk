@@ -444,4 +444,16 @@ Total:</value>
   <data name="BtnRemoveTemplatePreview" xml:space="preserve">
     <value>Remove preview</value>
   </data>
+  <data name="HistoryConfirmRecord" xml:space="preserve"><value>Record {0} extra application(s) in your application history?</value></data>
+  <data name="HistoryRecordTitle" xml:space="preserve"><value>Record application</value></data>
+  <data name="HistoryUnnamedCompany" xml:space="preserve"><value>Unnamed company</value></data>
+  <data name="HistoryRollbackFailed" xml:space="preserve"><value>Could not restore the previous saved company status. Please check your data.</value></data>
+  <data name="HistoryPanelTitle" xml:space="preserve"><value>Application history</value></data>
+  <data name="HistoryToday" xml:space="preserve"><value>Sent today</value></data>
+  <data name="HistoryAllTime" xml:space="preserve"><value>All time</value></data>
+  <data name="HistoryBestDay" xml:space="preserve"><value>Best day</value></data>
+  <data name="HistoryDaily" xml:space="preserve"><value>Daily history</value></data>
+  <data name="HistoryEmpty" xml:space="preserve"><value>No applications recorded yet.</value></data>
+  <data name="HistoryDeleteRecord" xml:space="preserve"><value>Delete record</value></data>
+  <data name="HistoryConfirmDelete" xml:space="preserve"><value>Delete this application record for {0} from your history?</value></data>
 </root>

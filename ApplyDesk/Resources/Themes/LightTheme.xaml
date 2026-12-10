@@ -26,4 +26,5 @@
     <SolidColorBrush x:Key="StatusZusageBrush" Color="#268650"/>
     <SolidColorBrush x:Key="NotesSurfaceBrush" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="NotesPlaceholderBrush" Color="#666666"/>
+    <SolidColorBrush x:Key="HistoryHoverBrush" Color="#CFD8E5"/>
 </ResourceDictionary>

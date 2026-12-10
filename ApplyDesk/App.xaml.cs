@@ -25,6 +25,7 @@ namespace ApplyDesk
                 settings = service.LoadSettings();
                 service.Load();
                 service.LoadCustomLinks();
+                service.LoadApplicationHistory();
             }
             catch (System.Exception ex)
             {

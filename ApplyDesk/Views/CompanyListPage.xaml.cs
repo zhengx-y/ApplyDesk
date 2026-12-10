@@ -78,18 +78,8 @@ namespace ApplyDesk.Views
 
         private void StatusComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            // Triggert nur bei Benutzerinteraktion
-            if (!_refreshingSearch && e.AddedItems.Count > 0 && e.RemovedItems.Count > 0)
-            {
-                if (Application.Current.MainWindow is MainWindow main)
-                {
-                    main.SaveAllData();
-                    main.ApplySorting();
-
-                    // Wichtig: Auch hier prüfen, ob die Leiste ein/ausgeblendet werden muss
-                    main.RefreshMultiSelectVisibility();
-                }
-            }
+            if (!_refreshingSearch && sender is ComboBox combo && Application.Current.MainWindow is MainWindow main)
+                main.HandleStatusSelection(combo, e);
         }
 
         /// <summary>

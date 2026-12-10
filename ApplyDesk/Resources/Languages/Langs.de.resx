@@ -444,4 +444,16 @@ Insgesamt:</value>
   <data name="BtnRemoveTemplatePreview" xml:space="preserve">
     <value>Vorschau entfernen</value>
   </data>
+  <data name="HistoryConfirmRecord" xml:space="preserve"><value>{0} zusätzliche Bewerbung(en) im Bewerbungsverlauf erfassen?</value></data>
+  <data name="HistoryRecordTitle" xml:space="preserve"><value>Bewerbung erfassen</value></data>
+  <data name="HistoryUnnamedCompany" xml:space="preserve"><value>Unbenanntes Unternehmen</value></data>
+  <data name="HistoryRollbackFailed" xml:space="preserve"><value>Der vorherige gespeicherte Status konnte nicht wiederhergestellt werden. Bitte prüfen Sie Ihre Daten.</value></data>
+  <data name="HistoryPanelTitle" xml:space="preserve"><value>Bewerbungsverlauf</value></data>
+  <data name="HistoryToday" xml:space="preserve"><value>Heute gesendet</value></data>
+  <data name="HistoryAllTime" xml:space="preserve"><value>Insgesamt</value></data>
+  <data name="HistoryBestDay" xml:space="preserve"><value>Bester Tag</value></data>
+  <data name="HistoryDaily" xml:space="preserve"><value>Tagesverlauf</value></data>
+  <data name="HistoryEmpty" xml:space="preserve"><value>Noch keine Bewerbungen erfasst.</value></data>
+  <data name="HistoryDeleteRecord" xml:space="preserve"><value>Eintrag löschen</value></data>
+  <data name="HistoryConfirmDelete" xml:space="preserve"><value>Diesen Bewerbungseintrag für {0} aus dem Verlauf löschen?</value></data>
 </root>

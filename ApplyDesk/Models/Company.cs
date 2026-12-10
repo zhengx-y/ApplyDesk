@@ -6,6 +6,9 @@ namespace ApplyDesk.Models
 {
     public class Company : INotifyPropertyChanged
     {
+        public Guid Id { get; set; } = Guid.NewGuid();
+        public Guid? RecordedSubmissionId { get; set; }
+
         private string? name;
         public string? Name
         {

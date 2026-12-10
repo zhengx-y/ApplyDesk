@@ -25,6 +25,113 @@ namespace ApplyDesk
         private readonly MultiSelectService _multiSelectService;
 
         private bool _isSorting = false;
+        private bool _changingStatus;
+        public event EventHandler? ApplicationHistoryChanged;
+
+        public bool ChangeCompanyStatuses(System.Collections.Generic.IEnumerable<Company> companies, ApplicationStatus status)
+        {
+            if (_changingStatus) return false;
+            var targets = companies.Distinct().Where(c => c.Status != status).ToArray();
+            if (targets.Length == 0) return true;
+            _changingStatus = true;
+            try
+            {
+                var previous = targets.Select(c => (Company: c, Status: c.Status, Submission: c.RecordedSubmissionId, Modified: c.LastModified)).ToArray();
+                var history = _fileService.LoadApplicationHistory();
+                int repeatCount = targets.Count(c => c.Status != ApplicationStatus.Unbeworben);
+                bool record = status == ApplicationStatus.Beworben && repeatCount > 0 && MessageBox.Show(this,
+                    string.Format(Langs.HistoryConfirmRecord, repeatCount), Langs.HistoryRecordTitle,
+                    MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+                bool historyChanged = false;
+                foreach (var company in targets)
+                {
+                    if (status == ApplicationStatus.Beworben)
+                    {
+                        company.RecordedSubmissionId = null;
+                        if (company.Status == ApplicationStatus.Unbeworben || record)
+                        {
+                            var entry = new ApplicationHistoryEntry { CompanyId = company.Id,
+                                CompanyName = string.IsNullOrWhiteSpace(company.Name) ? Langs.HistoryUnnamedCompany : company.Name!,
+                                SubmittedAt = DateTimeOffset.Now };
+                            history.Add(entry);
+                            company.RecordedSubmissionId = entry.Id;
+                            historyChanged = true;
+                        }
+                    }
+                    else if (company.Status == ApplicationStatus.Beworben && status == ApplicationStatus.Unbeworben)
+                    {
+                        historyChanged |= history.RemoveAll(h => h.Id == company.RecordedSubmissionId && h.CompanyId == company.Id) > 0;
+                        company.RecordedSubmissionId = null;
+                    }
+                    company.Status = status;
+                }
+                bool saved = false;
+                try
+                {
+                    saved = SaveAllData();
+                    if (saved && historyChanged) _fileService.SaveApplicationHistory(history);
+                    if (saved) return true;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+                foreach (var old in previous)
+                {
+                    old.Company.RecordedSubmissionId = old.Submission;
+                    old.Company.Status = old.Status;
+                    old.Company.LastModified = old.Modified;
+                }
+                if (saved && !SaveAllData())
+                    MessageBox.Show(this, Langs.HistoryRollbackFailed, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Error);
+                return false;
+            }
+            finally { _changingStatus = false; }
+        }
+
+        public void DeleteHistoryRecord(Guid id)
+        {
+            if (_changingStatus) return;
+            _changingStatus = true;
+            try
+            {
+                var history = _fileService.LoadApplicationHistory();
+                var entry = history.FirstOrDefault(h => h.Id == id);
+                if (entry == null) return;
+                if (MessageBox.Show(this, string.Format(Langs.HistoryConfirmDelete, entry.CompanyName),
+                    Langs.HistoryDeleteRecord, MessageBoxButton.YesNo, MessageBoxImage.Question,
+                    MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                history.Remove(entry);
+                _fileService.SaveApplicationHistory(history);
+                ApplicationHistoryChanged?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, Langs.MsgInfo, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally { _changingStatus = false; }
+        }
+
+        public void HandleStatusSelection(ComboBox combo, SelectionChangedEventArgs e)
+        {
+            if (_changingStatus || !combo.IsLoaded || combo.DataContext is not Company company ||
+                e.RemovedItems.Count != 1 || e.RemovedItems[0] is not ApplicationStatus oldStatus ||
+                combo.SelectedItem is not ApplicationStatus status || oldStatus != company.Status || status == company.Status) return;
+            bool success = ChangeCompanyStatuses(new[] { company }, status);
+            combo.GetBindingExpression(ComboBox.SelectedItemProperty)?.UpdateTarget();
+            if (success)
+            {
+                ApplicationHistoryChanged?.Invoke(this, EventArgs.Empty);
+                if (MainFrame.Content is CompanyListPage)
+                    Dispatcher.BeginInvoke(new Action(ApplySorting));
+            }
+        }
+
 
         public MainWindow()
         {
@@ -209,7 +316,12 @@ namespace ApplyDesk
             if (BulkStatusCombo.SelectedItem is ApplicationStatus status)
             {
                 // Status für alle markierten ändern
-                _multiSelectService.ChangeStatusForSelected(status);
+                if (!ChangeCompanyStatuses(_multiSelectService.GetSelectedCompanies(), status))
+                {
+                    BulkStatusCombo.SelectedIndex = -1;
+                    return;
+                }
+                ApplicationHistoryChanged?.Invoke(this, EventArgs.Empty);
                 BulkStatusCombo.SelectedIndex = -1;
 
                 // UI aufräumen: Häkchen weg und Leiste ausblenden
